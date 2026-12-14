@@ -1,12 +1,27 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../features/account/presentation/account_screen.dart';
+import '../features/account/presentation/address_book_screen.dart';
+import '../features/account/presentation/edit_profile_screen.dart';
+import '../features/assistant/presentation/assistant_screen.dart';
 import '../features/auth/presentation/login_screen.dart';
 import '../features/auth/presentation/register_screen.dart';
+import '../features/auth/presentation/verify_email_screen.dart';
 import '../features/cart/presentation/cart_screen.dart';
 import '../features/catalog/presentation/catalog_screen.dart';
+import '../features/catalog/presentation/product_detail_screen.dart';
+import '../features/checkout/data/checkout_models.dart';
+import '../features/checkout/presentation/checkout_screen.dart';
+import '../features/checkout/presentation/payos_payment_screen.dart';
 import '../features/home/presentation/home_screen.dart';
+import '../features/notifications/presentation/notifications_screen.dart';
+import '../features/orders/presentation/order_detail_screen.dart';
+import '../features/orders/presentation/orders_screen.dart';
+import '../features/shop/presentation/favorites_screen.dart';
+import '../features/shop/presentation/shop_storefront_screen.dart';
+import '../features/traceability/presentation/batch_traceability_result_screen.dart';
 import '../features/traceability/presentation/qr_scanner_screen.dart';
+import '../features/traceability/presentation/traceability_result_screen.dart';
 import '../shared/widgets/app_shell.dart';
 
 /// Application GoRouter configuration with a 5-tab persistent Consumer shell.
@@ -68,6 +83,88 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/register',
         builder: (context, state) => const RegisterScreen(),
+      ),
+      GoRoute(
+        path: '/verify-email',
+        builder: (context, state) {
+          final email = state.uri.queryParameters['email'] ?? '';
+          return VerifyEmailScreen(email: email);
+        },
+      ),
+      GoRoute(
+        path: '/products/:id',
+        builder: (context, state) {
+          final productId = state.pathParameters['id'] ?? '';
+          return ProductDetailScreen(productId: productId);
+        },
+      ),
+      GoRoute(
+        path: '/shops/:id',
+        builder: (context, state) {
+          final shopId = state.pathParameters['id'] ?? '';
+          return ShopStorefrontScreen(shopId: shopId);
+        },
+      ),
+      GoRoute(
+        path: '/favorites',
+        builder: (context, state) {
+          final tab = state.uri.queryParameters['tab'];
+          return FavoritesScreen(
+            initialTabIndex: tab == 'shops' ? 1 : 0,
+          );
+        },
+      ),
+      GoRoute(
+        path: '/traceability/batch/:hash',
+        builder: (context, state) {
+          final hash = state.pathParameters['hash'] ?? '';
+          return BatchTraceabilityResultScreen(hash: hash);
+        },
+      ),
+      GoRoute(
+        path: '/traceability/:hash',
+        builder: (context, state) {
+          final hash = state.pathParameters['hash'] ?? '';
+          return TraceabilityResultScreen(hash: hash);
+        },
+      ),
+      GoRoute(
+        path: '/checkout',
+        builder: (context, state) => const CheckoutScreen(),
+      ),
+      GoRoute(
+        path: '/checkout/payos',
+        builder: (context, state) {
+          final result = state.extra as CheckoutResponseModel;
+          return PayOsPaymentScreen(checkoutResult: result);
+        },
+      ),
+      GoRoute(
+        path: '/orders',
+        builder: (context, state) => const OrdersScreen(),
+      ),
+      GoRoute(
+        path: '/orders/:id',
+        builder: (context, state) {
+          final orderId = state.pathParameters['id'] ?? '';
+          return OrderDetailScreen(orderId: orderId);
+        },
+      ),
+      GoRoute(
+        path: '/assistant',
+        builder: (context, state) => const AssistantScreen(),
+      ),
+      GoRoute(
+        path: '/addresses',
+        builder: (context, state) => const AddressBookScreen(),
+      ),
+      GoRoute(
+        path: '/profile/edit',
+        builder: (context, state) => const EditProfileScreen(),
+      ),
+      GoRoute(
+        path: '/notifications',
+        builder: (context, state) => const NotificationsScreen(),
       ),
     ],
   );

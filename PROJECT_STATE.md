@@ -8,26 +8,30 @@
 
 | Hạng mục | Trạng thái | Ghi chú |
 | :--- | :---: | :--- |
-| Cấu trúc dự án Flutter 3 + `pubspec.yaml` + `analysis_options.yaml` | ✅ Done | Đã tạo sẵn cấu trúc Feature-first, cần chạy `flutter create .` để sinh thư mục `android/` và `ios/` sau khi cài Flutter SDK |
-| Design System (`AppColors`, `AppTheme`) | ✅ Done | Đồng bộ 100% với `ocop-trust-web`: `#15803D`, `#D97706`, `#F8FAFC`, `Inter` |
+| Cấu trúc dự án Flutter 3 + `pubspec.yaml` + `analysis_options.yaml` | ✅ Done | Cấu trúc Feature-first chuẩn Riverpod + GoRouter + Dio |
+| Design System (`AppColors`, `AppTheme`) | ✅ Done | Đồng bộ 100% với `ocop-trust-web`: `#15803D`, `#D97706`, `#F8FAFC`, `Inter` + nâng cấp Organic Biophilic UI/UX (rounded 18–22px, soft shadows, floating SnackBar, BottomSheet, Dialog, TabBar themes) |
 | Secure Token Storage (`TokenStorage`) | ✅ Done | Lưu `accessToken` & `refreshToken` bằng `FlutterSecureStorage` (Keystore/Keychain) |
-| HTTP Client (`ApiClient` + `AuthInterceptor`) | ✅ Done | Gắn `Authorization: Bearer <token>`, tự động single-flight `POST /auth/refresh` khi gặp `401` (Token Rotation), bóc envelope `{ success, data, meta }` |
-| Điều hướng (`GoRouter` + Bottom Navigation Shell) | ✅ Done | 5 tab chính: Trang chủ, Nông sản, Quét QR, Giỏ hàng, Tài khoản + routes `/login`, `/register` |
-| Shared UI & Formatters (`formatVnd`, `formatDate`, `OcopStarBadge`, `StateViews`) | ✅ Done | Chuẩn tiền tệ `195.000đ` và ngày `dd/MM/yyyy` |
+| HTTP Client (`ApiClient` + `AuthInterceptor` + `ApiEnvelope` + Binary Stream) | ✅ Done | Mặc định trỏ về `https://api.ocop-trust.online/api` (override qua `--dart-define=API_BASE_URL`), single-flight `POST /auth/refresh` khi gặp `401` (Token Rotation), bóc envelope `{ statusCode, message, data, pagination }`, hỗ trợ tải chứng từ PDF an toàn (`downloadBinary` + chống Path Traversal + kiểm tra magic bytes `%PDF-`) |
+| Upload Media Presigned URL (`MediaUploadService`) | ✅ Done | Luồng 3 bước `POST /media/presign` → PUT trực tiếp lên S3/MinIO → `POST /media/:id/confirm` (`AVATAR`, `REVIEW`, `RETURN_EVIDENCE`) |
+| Điều hướng (`GoRouter` + Bottom Navigation Shell) | ✅ Done | 5 tab chính với `HapticFeedback`, pill indicator mượt, nút Quét QR trung tâm nổi bật + đầy đủ routes `/login`, `/register`, `/verify-email`, `/products/:id`, `/shops/:id`, `/favorites`, `/traceability/:hash`, `/traceability/batch/:hash`, `/checkout`, `/checkout/payos`, `/orders`, `/orders/:id`, `/assistant`, `/addresses`, `/profile/edit`, `/notifications` |
+| Shared UI & Formatters (`formatVnd`, `formatDate`, `maskBankAccount`, `formatFileSize`, `OcopStarBadge`, `StateViews`, `SurfaceCard`, `ShimmerSkeleton`) | ✅ Done | Chuẩn tiền tệ `195.000đ`, ngày `dd/MM/yyyy`, che số tài khoản PII `****6789`, shimmer skeleton loading thuần Flutter |
+| CI/CD Phát Hành OTA Android APK (`GitHub Actions` + `Firebase App Distribution`) | ✅ Done | Cấu hình ký Release cố định trong `android/app/build.gradle.kts`, tự tăng `versionCode` theo `github.run_number` và đẩy thẳng lên **Firebase App Tester** qua `.github/workflows/android-firebase-distribution.yml` (kèm hướng dẫn tại `docs/deployment/android-firebase-distribution.md`) |
 
 ---
 
-## 2. Danh Mục Màn Hình MVP (Phân hệ Consumer)
+## 2. Danh Mục Màn Hình & Phân Hệ Đã Triển Khai (Phân hệ Consumer)
 
-| # | Màn hình | Route | API Backend chính | Trạng thái |
+| # | Màn hình / Tính năng | Route | API Backend chính | Trạng thái |
 | :-: | :--- | :--- | :--- | :---: |
-| 1 | Đăng Nhập & Đăng Ký (Token Auth) | `/login`, `/register` | `POST /auth/login`, `POST /auth/register`, `POST /auth/refresh`, `POST /auth/logout`, `GET /auth/me` | 🚧 Foundation Ready (Login/AuthController đã đấu nối API) |
-| 2 | Trang Chủ OCOP-Trust | `/` | `GET /categories`, `GET /products` | ⏳ Pending (Shell Ready) |
-| 3 | Danh Mục & Tìm Kiếm Nông Sản | `/catalog` | `GET /categories`, `GET /products` | ⏳ Pending (Shell Ready) |
-| 4 | Chi Tiết Sản Phẩm, Biến Thể & Đánh Giá | `/products/:id` | `GET /products/:id`, `GET /products/:id/reviews`, `POST /cart/items` | ⏳ Pending |
-| 5 | Quét Mã QR & Xác Thực SHA-256 | `/scan`, `/traceability/:hash` | `GET /traceability/verify/:hash` | ⏳ Pending (Scanner Shell Ready) |
-| 6 | Giỏ Hàng Đa Gian Hàng | `/cart` | `GET/PATCH/DELETE /cart/*` | ⏳ Pending (Shell Ready) |
-| 7 | Thanh Toán & VietQR PayOS | `/checkout` | `POST /orders/preview-shipping`, `POST /orders/checkout` | ⏳ Pending |
-| 8 | Quản Lý Đơn Mua, Review & Khiếu Nại | `/orders` | `GET /orders`, `POST /orders/:id/cancel`, `POST /reviews` | ⏳ Pending |
-| 9 | Trợ Lý AI Tư Vấn Nông Sản | `/assistant` | `POST /chatbot/chat` | ⏳ Pending |
-| 10 | Tài Khoản, Sổ Địa Chỉ & Thông Báo | `/account` | `GET/PATCH /me/profile`, `/me/addresses/*` | ⏳ Pending (Shell Ready) |
+| 1 | Đăng Nhập, Đăng Ký & Xác Thực OTP | `/login`, `/register`, `/verify-email` | `POST /auth/login`, `POST /auth/register`, `POST /auth/verify-email`, `POST /auth/resend-verification-otp`, `POST /auth/refresh`, `POST /auth/logout`, `GET /auth/me` | ✅ Done (Đợt 1) |
+| 2 | Trang Chủ OCOP-Trust | `/` | `GET /categories`, `GET /products` | ✅ Done (Đợt 1) |
+| 3 | Danh Mục & Tìm Kiếm Nông Sản | `/catalog` | `GET /categories`, `GET /products` | ✅ Done (Đợt 1) |
+| 4 | Chi Tiết Sản Phẩm, Biến Thể, Thẻ HTX & Đánh Giá | `/products/:id` | `GET /products/:id`, `GET /products/:id/reviews`, `POST /cart/items`, `POST/DELETE /me/wishlist/:productId`, `POST/DELETE /me/following-shops/:shopId` | ✅ Done (Đợt 1 + Đợt 4) |
+| 5 | Quét Mã QR & Xác Thực Sản Phẩm / Lô Sản Xuất Blockchain v2 | `/scan`, `/traceability/:hash`, `/traceability/batch/:hash` | `GET /traceability/verify/:hash`, `GET /traceability/batches/verify/:hash` (Timeline 5 chặng, `fileSha256` chứng nhận gốc, `scanStats` chống giả) | ✅ Done (Đợt 2 + Đợt 4) |
+| 6 | Giỏ Hàng Đa Gian Hàng | `/cart` | `GET/PATCH/DELETE /cart/*` | ✅ Done (Đợt 2) |
+| 7 | Thanh Toán, Kho Voucher, Chọn Gói ViettelPost & VietQR PayOS | `/checkout`, `/checkout/payos` | `GET /me/addresses`, `POST /orders/preview-shipping`, `GET /vouchers/available`, `POST /vouchers/preview`, `POST /orders/checkout`, `GET /orders/:id` | ✅ Done (Đợt 2 + Đợt 4) |
+| 8 | Danh Sách Đơn Mua & Trung Tâm Chi Tiết Vòng Đời Đơn Hàng | `/orders`, `/orders/:id` | `GET /orders`, `GET /orders/:id`, `GET /orders/:id/tracking`, `PATCH /orders/:id/cancel`, `PATCH /orders/:id/complete`, `GET /orders/:id/invoice` (PDF A4), `POST /reviews`, `POST /orders/:id/return-requests`, `POST /return-requests/:id/cancel`, `PATCH /return-requests/:id/ship`, `POST /return-requests/:id/escalate` | ✅ Done (Đợt 3 + Đợt 4) |
+| 9 | Trợ Lý AI Tư Vấn Nông Sản | `/assistant` | `POST /chatbot/sessions`, `POST /chatbot/sessions/:id/messages` | ✅ Done (Đợt 3) |
+| 10 | Tài Khoản, Hồ Sơ, Sổ Địa Chỉ & Cảnh Báo Thông Báo (`BATCH_RECALLED`) | `/account`, `/profile/edit`, `/addresses`, `/notifications` | `GET/PATCH /me`, `/me/addresses/*`, `/me/notifications/*`, `GET /notifications/stream` (SSE), `/media/*` | ✅ Done (Đợt 3 + Đợt 4) |
+| 11 | Gian Hàng Công Khai Hợp Tác Xã OCOP (`Public Shop Storefront`) | `/shops/:id` | `GET /shops/:id`, `GET /shops/:id/products`, `POST/DELETE /me/following-shops/:shopId` | ✅ Done (Đợt 4) |
+| 12 | Danh Sách Sản Phẩm Yêu Thích & Gian Hàng Theo Dõi | `/favorites` | `GET /me/wishlist`, `POST /me/wishlist/check`, `POST/DELETE /me/wishlist/:productId`, `GET /me/following-shops`, `POST /me/following-shops/check`, `POST/DELETE /me/following-shops/:shopId` | ✅ Done (Đợt 4) |

@@ -5,6 +5,19 @@ import '../../../core/storage/token_storage.dart';
 import '../data/auth_api.dart';
 import '../data/auth_models.dart';
 
+/// Outcome returned by [AuthController.register].
+class RegisterActionOutcome {
+  const RegisterActionOutcome({
+    required this.success,
+    this.requiresEmailVerification = false,
+    this.email,
+  });
+
+  final bool success;
+  final bool requiresEmailVerification;
+  final String? email;
+}
+
 /// Immutable authentication state for the mobile application.
 class AuthState {
   const AuthState({
@@ -38,7 +51,7 @@ class AuthState {
   }
 }
 
-/// Manages Token-based login, session bootstrap, and logout.
+/// Manages Token-based login, registration, OTP verification, session bootstrap, and logout.
 class AuthController extends Notifier<AuthState> {
   @override
   AuthState build() {
@@ -48,6 +61,12 @@ class AuthController extends Notifier<AuthState> {
 
     Future.microtask(restoreSession);
     return const AuthState();
+  }
+
+  void clearError() {
+    if (state.errorMessage != null) {
+      state = state.copyWith(clearError: true);
+    }
   }
 
   Future<void> restoreSession() async {
@@ -100,6 +119,107 @@ class AuthController extends Notifier<AuthState> {
         errorMessage: 'Đăng nhập thất bại. Vui lòng thử lại.',
       );
       return false;
+    }
+  }
+
+  Future<RegisterActionOutcome> register({
+    required String username,
+    required String fullName,
+    required String email,
+    required String password,
+    String? phone,
+  }) async {
+    state = state.copyWith(isLoading: true, clearError: true);
+    try {
+      final result = await ref.read(authApiProvider).register(
+            username: username,
+            fullName: fullName,
+            email: email,
+            password: password,
+            phone: phone,
+          );
+
+      if (result.requiresEmailVerification) {
+        state = state.copyWith(isLoading: false, clearError: true);
+        return RegisterActionOutcome(
+          success: true,
+          requiresEmailVerification: true,
+          email: result.email ?? email.trim(),
+        );
+      }
+
+      final auth = result.authResponse;
+      if (auth != null) {
+        await ref.read(tokenStorageProvider).saveTokens(
+              accessToken: auth.accessToken,
+              refreshToken: auth.refreshToken,
+            );
+        state = AuthState(user: auth.user, isInitialized: true);
+      } else {
+        state = state.copyWith(isLoading: false);
+      }
+      return const RegisterActionOutcome(success: true);
+    } on ApiException catch (error) {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: error.message,
+      );
+      return const RegisterActionOutcome(success: false);
+    } catch (_) {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: 'Đăng ký thất bại. Vui lòng thử lại.',
+      );
+      return const RegisterActionOutcome(success: false);
+    }
+  }
+
+  Future<bool> verifyEmail({
+    required String email,
+    required String otp,
+  }) async {
+    state = state.copyWith(isLoading: true, clearError: true);
+    try {
+      final result = await ref.read(authApiProvider).verifyEmail(
+            email: email,
+            otp: otp,
+          );
+
+      await ref.read(tokenStorageProvider).saveTokens(
+            accessToken: result.accessToken,
+            refreshToken: result.refreshToken,
+          );
+
+      state = AuthState(user: result.user, isInitialized: true);
+      return true;
+    } on ApiException catch (error) {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: error.message,
+      );
+      return false;
+    } catch (_) {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: 'Xác thực OTP thất bại. Vui lòng kiểm tra lại mã.',
+      );
+      return false;
+    }
+  }
+
+  Future<String?> resendVerificationOtp({required String email}) async {
+    try {
+      return await ref.read(authApiProvider).resendVerificationOtp(
+            email: email,
+          );
+    } on ApiException catch (error) {
+      state = state.copyWith(errorMessage: error.message);
+      return null;
+    } catch (_) {
+      state = state.copyWith(
+        errorMessage: 'Không thể gửi lại mã OTP lúc này.',
+      );
+      return null;
     }
   }
 

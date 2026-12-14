@@ -49,6 +49,10 @@
 	</dict>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>OCOP-Trust cần quyền camera để quét mã QR truy xuất nguồn gốc nông sản.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>OCOP-Trust cần quyền thư viện ảnh để tải ảnh đại diện, ảnh đánh giá và bằng chứng khiếu nại.</string>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>

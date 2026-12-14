@@ -21,7 +21,9 @@ coverage/
 !.env.example
 *.jks
 *.keystore
+*.b64
 key.properties
+*service-account*.json
 GoogleService-Info.plist
 google-services.json
 

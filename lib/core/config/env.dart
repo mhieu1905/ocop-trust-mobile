@@ -1,5 +1,3 @@
-import 'dart:io';
-
 /// Runtime environment configuration supplied via `--dart-define`.
 class Env {
   Env._();
@@ -8,14 +6,15 @@ class Env {
     'API_BASE_URL',
   );
 
-  /// Resolves the backend base URL for local development across platforms.
+  /// Production API base URL deployed at `api.ocop-trust.online`.
+  static const String _defaultProductionApiBaseUrl =
+      'https://api.ocop-trust.online/api';
+
+  /// Resolves the backend base URL, defaulting to the live production server.
   static String get apiBaseUrl {
     if (_definedApiBaseUrl.isNotEmpty) {
       return _definedApiBaseUrl;
     }
-    if (Platform.isAndroid) {
-      return 'http://10.0.2.2:9000/api';
-    }
-    return 'http://127.0.0.1:9000/api';
+    return _defaultProductionApiBaseUrl;
   }
 }

@@ -25,21 +25,56 @@ class AuthApi {
     return response.data;
   }
 
-  Future<Map<String, dynamic>> register({
+  Future<RegisterResult> register({
+    required String username,
     required String fullName,
     required String email,
     required String password,
     String? phone,
   }) async {
-    final response = await _apiClient.post<Map<String, dynamic>>(
+    final response = await _apiClient.post<RegisterResult>(
       '/auth/register',
       data: <String, dynamic>{
+        'username': username.trim(),
         'fullName': fullName.trim(),
         'email': email.trim(),
         'password': password,
         if (phone != null && phone.trim().isNotEmpty) 'phone': phone.trim(),
       },
-      parser: (raw) => (raw as Map<String, dynamic>?) ?? <String, dynamic>{},
+      parser: (raw) => RegisterResult.fromJson(
+        (raw as Map<String, dynamic>?) ?? <String, dynamic>{},
+      ),
+    );
+    return response.data;
+  }
+
+  Future<AuthTokenResponse> verifyEmail({
+    required String email,
+    required String otp,
+  }) async {
+    final response = await _apiClient.post<AuthTokenResponse>(
+      '/auth/verify-email',
+      data: <String, dynamic>{
+        'email': email.trim(),
+        'otp': otp.trim(),
+      },
+      parser: (raw) => AuthTokenResponse.fromJson(
+        (raw as Map<String, dynamic>?) ?? <String, dynamic>{},
+      ),
+    );
+    return response.data;
+  }
+
+  Future<String> resendVerificationOtp({required String email}) async {
+    final response = await _apiClient.post<String>(
+      '/auth/resend-verification-otp',
+      data: <String, dynamic>{'email': email.trim()},
+      parser: (raw) {
+        if (raw is Map<String, dynamic> && raw['message'] != null) {
+          return raw['message'].toString();
+        }
+        return 'Đã gửi lại mã OTP xác thực.';
+      },
     );
     return response.data;
   }
