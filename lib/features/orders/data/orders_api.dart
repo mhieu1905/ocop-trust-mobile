@@ -127,7 +127,8 @@ class OrdersApi {
     String orderId, {
     required String requestType,
     required String reason,
-    String? description,
+    required String description,
+    required num requestedAmount,
     List<String> evidenceMediaIds = const <String>[],
     String? bankName,
     String? bankAccountNumber,
@@ -138,8 +139,8 @@ class OrdersApi {
       data: <String, dynamic>{
         'requestType': requestType,
         'reason': reason,
-        if (description != null && description.trim().isNotEmpty)
-          'description': description.trim(),
+        'description': description.trim(),
+        'requestedAmount': requestedAmount,
         if (evidenceMediaIds.isNotEmpty) 'evidenceMediaIds': evidenceMediaIds,
         if (bankName != null && bankName.trim().isNotEmpty)
           'bankName': bankName.trim(),

@@ -262,7 +262,7 @@ class WishlistIdsController extends AsyncNotifier<Set<String>> {
     if (!auth.isAuthenticated) {
       return const <String>{};
     }
-    final items = await ref.watch(shopApiProvider).getMyWishlist(limit: 100);
+    final items = await ref.watch(shopApiProvider).getMyWishlist(limit: 50);
     return items.map((e) => e.productId).toSet();
   }
 
@@ -306,7 +306,7 @@ class FollowingShopIdsController extends AsyncNotifier<Set<String>> {
       return const <String>{};
     }
     final items =
-        await ref.watch(shopApiProvider).getFollowingShops(limit: 100);
+        await ref.watch(shopApiProvider).getFollowingShops(limit: 50);
     return items.map((e) => e.shopId).toSet();
   }
 

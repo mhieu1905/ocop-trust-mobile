@@ -90,13 +90,13 @@ class AuthController extends Notifier<AuthState> {
   }
 
   Future<bool> login({
-    required String email,
+    required String login,
     required String password,
   }) async {
     state = state.copyWith(isLoading: true, clearError: true);
     try {
       final result = await ref.read(authApiProvider).login(
-            email: email,
+            login: login,
             password: password,
           );
 

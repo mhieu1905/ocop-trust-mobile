@@ -9,13 +9,13 @@ class AuthApi {
   final ApiClient _apiClient;
 
   Future<AuthTokenResponse> login({
-    required String email,
+    required String login,
     required String password,
   }) async {
     final response = await _apiClient.post<AuthTokenResponse>(
       '/auth/login',
       data: <String, dynamic>{
-        'email': email.trim(),
+        'login': login.trim(),
         'password': password,
       },
       parser: (raw) => AuthTokenResponse.fromJson(

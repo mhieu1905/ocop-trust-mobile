@@ -1,3 +1,22 @@
+/// Session metadata returned from `POST /chatbot/sessions`.
+class ChatbotSessionInfo {
+  const ChatbotSessionInfo({
+    required this.id,
+    this.guestToken,
+  });
+
+  final String id;
+  final String? guestToken;
+
+  factory ChatbotSessionInfo.fromJson(Map<String, dynamic> json) {
+    final token = json['guestToken']?.toString();
+    return ChatbotSessionInfo(
+      id: json['id']?.toString() ?? '',
+      guestToken: (token != null && token.isNotEmpty) ? token : null,
+    );
+  }
+}
+
 /// Recommended product card returned inside `ChatbotReplyResult`.
 class ChatbotProductSuggestion {
   const ChatbotProductSuggestion({

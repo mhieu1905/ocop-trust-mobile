@@ -69,6 +69,7 @@ class ApiClient {
     String path, {
     Object? data,
     Map<String, dynamic>? queryParameters,
+    Map<String, dynamic>? headers,
     required T Function(Object? rawData) parser,
   }) async {
     try {
@@ -76,6 +77,7 @@ class ApiClient {
         path,
         data: data,
         queryParameters: queryParameters,
+        options: headers != null ? Options(headers: headers) : null,
       );
       return ApiEnvelope.fromJson(response.data ?? <String, dynamic>{}, parser);
     } on DioException catch (error) {

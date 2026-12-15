@@ -28,6 +28,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   final _scrollController = ScrollController();
 
   String? _sessionId;
+  String? _guestToken;
   bool _isSending = false;
   final List<AssistantChatMessage> _messages = <AssistantChatMessage>[
     const AssistantChatMessage(
@@ -79,13 +80,18 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
 
     try {
       final api = ref.read(assistantApiProvider);
-      _sessionId ??= await api.createSession(
-        title: text.length > 60 ? text.substring(0, 60) : text,
-      );
+      if (_sessionId == null || _sessionId!.isEmpty) {
+        final session = await api.createSession(
+          title: text.length > 60 ? text.substring(0, 60) : text,
+        );
+        _sessionId = session.id;
+        _guestToken = session.guestToken;
+      }
 
       final reply = await api.sendMessage(
         sessionId: _sessionId!,
         content: text,
+        guestToken: _guestToken,
       );
 
       if (!mounted) {

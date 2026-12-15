@@ -31,7 +31,7 @@ class ProfileApi {
       data: <String, dynamic>{
         if (fullName != null && fullName.trim().isNotEmpty)
           'fullName': fullName.trim(),
-        if (phone != null) 'phone': phone.trim(),
+        if (phone != null && phone.trim().isNotEmpty) 'phone': phone.trim(),
         if (avatarMediaId != null && avatarMediaId.isNotEmpty)
           'avatarMediaId': avatarMediaId,
         if (bankName != null) 'bankName': bankName.trim(),

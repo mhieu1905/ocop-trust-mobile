@@ -341,9 +341,12 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
 
   Future<void> _openReturnRequestSheet(OrderModel order) async {
     final descCtrl = TextEditingController();
+    final amountCtrl = TextEditingController(
+      text: order.totalAmount.toInt().toString(),
+    );
     final picker = ImagePicker();
     String requestType = 'REFUND_ONLY';
-    String reason = 'DAMAGED_EXPIRED';
+    String reason = 'DAMAGED_PRODUCT';
     final uploadedMedia = <UploadedMediaResult>[];
     bool isUploading = false;
     bool isSubmitting = false;
@@ -403,20 +406,24 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                       decoration: const InputDecoration(labelText: 'Lý do'),
                       items: const [
                         DropdownMenuItem(
-                          value: 'DAMAGED_EXPIRED',
-                          child: Text('Hư hỏng / Dập nát / Hết hạn'),
+                          value: 'DAMAGED_PRODUCT',
+                          child: Text('Sản phẩm hư hỏng / dập nát'),
                         ),
                         DropdownMenuItem(
-                          value: 'NOT_AS_DESCRIBED',
-                          child: Text('Không đúng mô tả'),
+                          value: 'EXPIRED_OR_POOR_QUALITY',
+                          child: Text('Hết hạn / chất lượng kém'),
                         ),
                         DropdownMenuItem(
-                          value: 'WRONG_ITEM',
+                          value: 'WRONG_PRODUCT',
                           child: Text('Giao sai sản phẩm'),
                         ),
                         DropdownMenuItem(
-                          value: 'MISSING_ITEM',
+                          value: 'MISSING_ITEMS',
                           child: Text('Thiếu số lượng hàng'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'COUNTERFEIT_OCOP',
+                          child: Text('Nghi ngờ hàng giả / sai nguồn gốc OCOP'),
                         ),
                         DropdownMenuItem(
                           value: 'OTHER',
@@ -431,10 +438,19 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                     ),
                     const SizedBox(height: 10),
                     TextField(
+                      controller: amountCtrl,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                        labelText: 'Số tiền yêu cầu hoàn (VND) *',
+                        hintText: 'Tối thiểu 1000',
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
                       controller: descCtrl,
                       maxLines: 3,
                       decoration: const InputDecoration(
-                        labelText: 'Mô tả chi tiết tình trạng hàng',
+                        labelText: 'Mô tả chi tiết tình trạng hàng *',
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -489,6 +505,32 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                       onPressed: (isSubmitting || isUploading)
                           ? null
                           : () async {
+                              final description = descCtrl.text.trim();
+                              final parsedAmount = num.tryParse(
+                                amountCtrl.text.replaceAll(RegExp(r'[^0-9]'), ''),
+                              );
+                              if (description.isEmpty) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'Vui lòng nhập mô tả chi tiết tình trạng hàng.',
+                                    ),
+                                    backgroundColor: AppColors.statusDanger,
+                                  ),
+                                );
+                                return;
+                              }
+                              if (parsedAmount == null || parsedAmount < 1000) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'Số tiền yêu cầu hoàn tối thiểu 1.000đ.',
+                                    ),
+                                    backgroundColor: AppColors.statusDanger,
+                                  ),
+                                );
+                                return;
+                              }
                               setSheetState(() => isSubmitting = true);
                               try {
                                 await ref
@@ -497,7 +539,8 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                                       order.id,
                                       requestType: requestType,
                                       reason: reason,
-                                      description: descCtrl.text,
+                                      description: description,
+                                      requestedAmount: parsedAmount,
                                       evidenceMediaIds: uploadedMedia
                                           .map((m) => m.id)
                                           .toList(),

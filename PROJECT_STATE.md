@@ -35,3 +35,13 @@
 | 10 | Tài Khoản, Hồ Sơ, Sổ Địa Chỉ & Cảnh Báo Thông Báo (`BATCH_RECALLED`) | `/account`, `/profile/edit`, `/addresses`, `/notifications` | `GET/PATCH /me`, `/me/addresses/*`, `/me/notifications/*`, `GET /notifications/stream` (SSE), `/media/*` | ✅ Done (Đợt 3 + Đợt 4) |
 | 11 | Gian Hàng Công Khai Hợp Tác Xã OCOP (`Public Shop Storefront`) | `/shops/:id` | `GET /shops/:id`, `GET /shops/:id/products`, `POST/DELETE /me/following-shops/:shopId` | ✅ Done (Đợt 4) |
 | 12 | Danh Sách Sản Phẩm Yêu Thích & Gian Hàng Theo Dõi | `/favorites` | `GET /me/wishlist`, `POST /me/wishlist/check`, `POST/DELETE /me/wishlist/:productId`, `GET /me/following-shops`, `POST /me/following-shops/check`, `POST/DELETE /me/following-shops/:shopId` | ✅ Done (Đợt 4) |
+
+---
+
+## 3. Lịch Sử Đồng Bộ Contract Với Backend (`ocop-trust`)
+
+- **Đăng nhập (`POST /auth/login`):** Chuyển payload từ `email` sang `login` (hỗ trợ đồng thời tên đăng nhập, email hoặc SĐT) và bỏ ràng buộc bắt buộc `@` trên `LoginScreen`.
+- **Khiếu nại / Trả hàng hoàn tiền (`POST /orders/:orderId/return-requests`):** Đồng bộ đủ 6 giá trị `ReturnReason` (`DAMAGED_PRODUCT`, `WRONG_PRODUCT`, `EXPIRED_OR_POOR_QUALITY`, `MISSING_ITEMS`, `COUNTERFEIT_OCOP`, `OTHER`), bổ sung trường bắt buộc `requestedAmount` (tối thiểu `1000` VND) và bắt buộc `description`.
+- **Yêu thích & Theo dõi gian hàng (`GET /me/wishlist`, `GET /me/following-shops`):** Giảm `limit` tối đa từ `100` xuống `50` khớp `@Max(50)` của `SocialPaginationQueryDto`.
+- **Trợ lý AI Chatbot (`POST /chatbot/sessions` & `/messages`):** Lưu `guestToken` khi tạo phiên ở chế độ khách và gửi kèm header `X-Chatbot-Guest-Token`.
+- **Cập nhật hồ sơ (`PATCH /me`):** Bỏ qua trường `phone` khi để trống để không kích hoạt lỗi `@IsVietnamPhone()`.

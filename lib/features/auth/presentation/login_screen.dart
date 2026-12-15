@@ -15,13 +15,13 @@ class LoginScreen extends ConsumerStatefulWidget {
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _emailController = TextEditingController();
+  final _loginController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
 
   @override
   void dispose() {
-    _emailController.dispose();
+    _loginController.dispose();
     _passwordController.dispose();
     super.dispose();
   }
@@ -31,7 +31,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       return;
     }
     final success = await ref.read(authControllerProvider.notifier).login(
-          email: _emailController.text,
+          login: _loginController.text,
           password: _passwordController.text,
         );
     if (success && mounted) {
@@ -139,20 +139,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         const SizedBox(height: 16),
                       ],
                       TextFormField(
-                        controller: _emailController,
-                        keyboardType: TextInputType.emailAddress,
+                        controller: _loginController,
+                        keyboardType: TextInputType.text,
                         textInputAction: TextInputAction.next,
                         decoration: const InputDecoration(
-                          labelText: 'Email',
-                          hintText: 'nguoimua@ocoptrust.vn',
-                          prefixIcon: Icon(Icons.email_outlined),
+                          labelText: 'Tài khoản, email hoặc SĐT',
+                          hintText: 'Nhập tên đăng nhập, email hoặc số điện thoại',
+                          prefixIcon: Icon(Icons.person_outline_rounded),
                         ),
                         validator: (value) {
                           if (value == null || value.trim().isEmpty) {
-                            return 'Vui lòng nhập email';
-                          }
-                          if (!value.contains('@')) {
-                            return 'Email chưa đúng định dạng';
+                            return 'Vui lòng nhập tài khoản, email hoặc số điện thoại';
                           }
                           return null;
                         },

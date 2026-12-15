@@ -8,24 +8,30 @@ class AssistantApi {
 
   final ApiClient _apiClient;
 
-  Future<String> createSession({String? title}) async {
-    final response = await _apiClient.post<Map<String, dynamic>>(
+  Future<ChatbotSessionInfo> createSession({String? title}) async {
+    final response = await _apiClient.post<ChatbotSessionInfo>(
       '/chatbot/sessions',
       data: <String, dynamic>{
         if (title != null && title.trim().isNotEmpty) 'title': title.trim(),
       },
-      parser: (raw) => (raw as Map<String, dynamic>?) ?? <String, dynamic>{},
+      parser: (raw) => ChatbotSessionInfo.fromJson(
+        (raw as Map<String, dynamic>?) ?? <String, dynamic>{},
+      ),
     );
-    return response.data['id']?.toString() ?? '';
+    return response.data;
   }
 
   Future<ChatbotReplyModel> sendMessage({
     required String sessionId,
     required String content,
+    String? guestToken,
   }) async {
     final response = await _apiClient.post<ChatbotReplyModel>(
       '/chatbot/sessions/$sessionId/messages',
       data: <String, dynamic>{'content': content.trim()},
+      headers: (guestToken != null && guestToken.isNotEmpty)
+          ? <String, dynamic>{'X-Chatbot-Guest-Token': guestToken}
+          : null,
       parser: (raw) => ChatbotReplyModel.fromJson(
         (raw as Map<String, dynamic>?) ?? <String, dynamic>{},
       ),

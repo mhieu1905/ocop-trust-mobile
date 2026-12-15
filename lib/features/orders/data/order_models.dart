@@ -172,14 +172,16 @@ class ReturnRequestSummaryModel {
 
   String get reasonLabel {
     switch (reason) {
-      case 'DAMAGED_EXPIRED':
-        return 'Hư hỏng / Dập nát / Hết hạn';
-      case 'NOT_AS_DESCRIBED':
-        return 'Không đúng mô tả';
-      case 'WRONG_ITEM':
+      case 'DAMAGED_PRODUCT':
+        return 'Sản phẩm hư hỏng / dập nát';
+      case 'WRONG_PRODUCT':
         return 'Giao sai sản phẩm';
-      case 'MISSING_ITEM':
+      case 'EXPIRED_OR_POOR_QUALITY':
+        return 'Hết hạn / chất lượng kém';
+      case 'MISSING_ITEMS':
         return 'Thiếu số lượng hàng';
+      case 'COUNTERFEIT_OCOP':
+        return 'Nghi ngờ hàng giả / sai nguồn gốc OCOP';
       case 'OTHER':
         return 'Lý do khác';
       default:
