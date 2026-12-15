@@ -39,6 +39,9 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
+      - name: Set up Gradle Cache
+        uses: gradle/actions/setup-gradle@v4
+
       - name: Set up Flutter Stable
         uses: subosito/flutter-action@v2
         with:

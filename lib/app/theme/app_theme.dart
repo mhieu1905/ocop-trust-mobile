@@ -1,87 +1,104 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'app_colors.dart';
 
-/// Global Material 3 theme implementing the OCOP-Trust Organic Biophilic Design System.
+/// Global Material 3 theme implementing the OCOP-Trust Organic Commerce
+/// Design System with bundled multi-weight `BeVietnamPro` Vietnamese typography.
 class AppTheme {
   AppTheme._();
 
+  static const String fontFamily = 'BeVietnamPro';
+
+  static TextStyle _text({
+    required double fontSize,
+    FontWeight fontWeight = FontWeight.w400,
+    double? letterSpacing,
+    double? height,
+    Color? color,
+  }) {
+    return TextStyle(
+      fontFamily: fontFamily,
+      fontSize: fontSize,
+      fontWeight: fontWeight,
+      letterSpacing: letterSpacing,
+      height: height,
+      color: color,
+    );
+  }
+
   static ThemeData get light {
-    final baseTextTheme = GoogleFonts.interTextTheme().copyWith(
-      headlineMedium: GoogleFonts.inter(
-        fontSize: 24,
+    final baseTextTheme = TextTheme(
+      headlineMedium: _text(
+        fontSize: 23,
         fontWeight: FontWeight.w800,
-        letterSpacing: -0.6,
-        height: 1.2,
-        color: AppColors.textPrimary,
-      ),
-      headlineSmall: GoogleFonts.inter(
-        fontSize: 21,
-        fontWeight: FontWeight.w700,
-        letterSpacing: -0.45,
+        letterSpacing: -0.4,
         height: 1.25,
         color: AppColors.textPrimary,
       ),
-      titleLarge: GoogleFonts.inter(
-        fontSize: 18,
+      headlineSmall: _text(
+        fontSize: 20,
         fontWeight: FontWeight.w700,
-        letterSpacing: -0.35,
-        height: 1.3,
+        letterSpacing: -0.3,
+        height: 1.28,
         color: AppColors.textPrimary,
       ),
-      titleMedium: GoogleFonts.inter(
+      titleLarge: _text(
+        fontSize: 17.5,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.25,
+        height: 1.32,
+        color: AppColors.textPrimary,
+      ),
+      titleMedium: _text(
         fontSize: 15.5,
         fontWeight: FontWeight.w600,
-        letterSpacing: -0.2,
-        height: 1.3,
+        letterSpacing: -0.15,
+        height: 1.35,
         color: AppColors.textPrimary,
       ),
-      titleSmall: GoogleFonts.inter(
+      titleSmall: _text(
         fontSize: 13.5,
         fontWeight: FontWeight.w600,
         letterSpacing: -0.1,
-        height: 1.3,
+        height: 1.35,
         color: AppColors.textPrimary,
       ),
-      bodyLarge: GoogleFonts.inter(
+      bodyLarge: _text(
         fontSize: 15,
         fontWeight: FontWeight.w400,
         height: 1.5,
         color: AppColors.textPrimary,
       ),
-      bodyMedium: GoogleFonts.inter(
+      bodyMedium: _text(
         fontSize: 13.5,
         fontWeight: FontWeight.w400,
-        height: 1.45,
+        height: 1.48,
         color: AppColors.textPrimary,
       ),
-      bodySmall: GoogleFonts.inter(
+      bodySmall: _text(
         fontSize: 12,
         fontWeight: FontWeight.w400,
-        height: 1.4,
+        height: 1.42,
         color: AppColors.textSecondary,
       ),
-      labelLarge: GoogleFonts.inter(
+      labelLarge: _text(
         fontSize: 14,
         fontWeight: FontWeight.w600,
         letterSpacing: -0.1,
       ),
-      labelMedium: GoogleFonts.inter(
+      labelMedium: _text(
         fontSize: 12,
         fontWeight: FontWeight.w600,
-        letterSpacing: -0.05,
       ),
-      labelSmall: GoogleFonts.inter(
+      labelSmall: _text(
         fontSize: 10.5,
         fontWeight: FontWeight.w600,
-        letterSpacing: 0.1,
       ),
     );
 
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.light,
-      fontFamily: GoogleFonts.inter().fontFamily,
+      fontFamily: fontFamily,
       scaffoldBackgroundColor: AppColors.surfaceCanvas,
       splashFactory: InkSparkle.splashFactory,
       colorScheme: const ColorScheme.light(
@@ -110,10 +127,10 @@ class AppTheme {
         centerTitle: false,
         surfaceTintColor: Colors.transparent,
         titleSpacing: 16,
-        titleTextStyle: GoogleFonts.inter(
+        titleTextStyle: _text(
           fontSize: 17.5,
           fontWeight: FontWeight.w700,
-          letterSpacing: -0.35,
+          letterSpacing: -0.25,
           color: AppColors.textPrimary,
         ),
         iconTheme: const IconThemeData(
@@ -142,7 +159,7 @@ class AppTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
-          textStyle: GoogleFonts.inter(
+          textStyle: _text(
             fontSize: 14.5,
             fontWeight: FontWeight.w600,
             letterSpacing: -0.1,
@@ -158,7 +175,7 @@ class AppTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
-          textStyle: GoogleFonts.inter(
+          textStyle: _text(
             fontSize: 14.5,
             fontWeight: FontWeight.w600,
             letterSpacing: -0.1,
@@ -174,7 +191,7 @@ class AppTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
-          textStyle: GoogleFonts.inter(
+          textStyle: _text(
             fontSize: 14.5,
             fontWeight: FontWeight.w600,
             letterSpacing: -0.1,
@@ -188,7 +205,7 @@ class AppTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(10),
           ),
-          textStyle: GoogleFonts.inter(
+          textStyle: _text(
             fontSize: 13.5,
             fontWeight: FontWeight.w600,
           ),
@@ -201,15 +218,15 @@ class AppTheme {
           horizontal: 15,
           vertical: 14,
         ),
-        hintStyle: GoogleFonts.inter(
+        hintStyle: _text(
           fontSize: 13.5,
           color: AppColors.textMuted,
         ),
-        labelStyle: GoogleFonts.inter(
+        labelStyle: _text(
           fontSize: 13.5,
           color: AppColors.textSecondary,
         ),
-        floatingLabelStyle: GoogleFonts.inter(
+        floatingLabelStyle: _text(
           fontSize: 13,
           fontWeight: FontWeight.w600,
           color: AppColors.brandPrimary,
@@ -250,7 +267,7 @@ class AppTheme {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(999),
         ),
-        labelStyle: GoogleFonts.inter(
+        labelStyle: _text(
           fontSize: 12.5,
           fontWeight: FontWeight.w600,
           color: AppColors.textPrimary,
@@ -264,7 +281,7 @@ class AppTheme {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
         ),
-        contentTextStyle: GoogleFonts.inter(
+        contentTextStyle: _text(
           fontSize: 13.5,
           fontWeight: FontWeight.w500,
           color: Colors.white,
@@ -286,14 +303,14 @@ class AppTheme {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(22),
         ),
-        titleTextStyle: GoogleFonts.inter(
+        titleTextStyle: _text(
           fontSize: 17.5,
           fontWeight: FontWeight.w700,
           color: AppColors.textPrimary,
         ),
-        contentTextStyle: GoogleFonts.inter(
+        contentTextStyle: _text(
           fontSize: 14,
-          height: 1.45,
+          height: 1.48,
           color: AppColors.textSecondary,
         ),
       ),
@@ -302,11 +319,11 @@ class AppTheme {
         unselectedLabelColor: AppColors.textSecondary,
         indicatorColor: AppColors.brandPrimary,
         dividerColor: AppColors.borderSubtle,
-        labelStyle: GoogleFonts.inter(
+        labelStyle: _text(
           fontSize: 13.5,
           fontWeight: FontWeight.w700,
         ),
-        unselectedLabelStyle: GoogleFonts.inter(
+        unselectedLabelStyle: _text(
           fontSize: 13.5,
           fontWeight: FontWeight.w500,
         ),
@@ -318,7 +335,7 @@ class AppTheme {
         surfaceTintColor: Colors.transparent,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final isSelected = states.contains(WidgetState.selected);
-          return GoogleFonts.inter(
+          return _text(
             fontSize: 11,
             fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
             color: isSelected

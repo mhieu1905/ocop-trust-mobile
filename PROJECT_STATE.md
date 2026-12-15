@@ -50,7 +50,7 @@
 
 ## 4. Nâng Cấp UI/UX Organic Commerce (Đợt 5)
 
-- **Design System & Màu sắc (`AppColors`, `AppTheme`):** Chuyển sang nền trắng ngà dịu (`#F6FAF7`), xanh rừng trầm (`#1B5E3F`), giá tiền đỏ trầm (`#C81E1E`) tách biệt hoàn toàn với màu brand, nút CTA mua hàng vàng đồng (`#F5C84C`).
+- **Design System & Màu sắc (`AppColors`, `AppTheme`):** Chuyển sang nền trắng ngà dịu (`#F6FAF7`), xanh rừng trầm (`#1B5E3F`), giá tiền đỏ trầm (`#C81E1E`) tách biệt hoàn toàn với màu brand, nút CTA mua hàng vàng đồng (`#F5C84C`). Nhúng trực tiếp bộ font **`Be Vietnam Pro`** (5 độ đậm 400–800 trong `assets/fonts/`) thay cho `GoogleFonts.inter().fontFamily`, khắc phục triệt để lỗi tô đậm giả (fake bold) dấu tiếng Việt.
 - **Floating Pill Bottom Navigation (`AppShell`):** Thanh điều hướng nổi bo tròn hiện đại kèm nút Quét QR tròn tách biệt bên phải.
 - **Thẻ Sản Phẩm (`ProductCard`) & Trang Chủ (`HomeScreen`):** Ảnh 1:1 gọn gàng, loại bỏ khoảng trắng chết (`mainAxisExtent: 262`), badge `OCOP X★` nhỏ gọn, nút giỏ hàng tròn mờ trên ảnh, header gradient pastel kèm lời chào theo khung giờ.
 - **Chi Tiết Sản Phẩm (`ProductDetailScreen`) & Giỏ Hàng (`CartScreen`):** Dải 4 cam kết OCOP Việt Nam, giá đỏ đậm nổi bật, nút CTA vàng đồng ấm (`Thêm vào giỏ` / `Thanh toán`).
