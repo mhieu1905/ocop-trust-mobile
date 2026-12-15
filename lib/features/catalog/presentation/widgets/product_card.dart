@@ -6,8 +6,9 @@ import '../../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/shimmer_skeleton.dart';
 import '../../data/catalog_models.dart';
 
-/// Organic Biophilic OCOP product card with balanced hierarchy, OCOP star pill,
-/// SHA-256 verification badge, origin tag, and quick add-to-cart button.
+/// Clean, tight OCOP product card inspired by modern organic commerce:
+/// 1:1 image with compact gold OCOP tag, translucent quick-cart icon on image,
+/// bold crimson price, and zero vertical dead space.
 class ProductCard extends StatelessWidget {
   const ProductCard({
     super.key,
@@ -34,19 +35,19 @@ class ProductCard extends StatelessWidget {
     final minPrice = product.minPrice;
     final originalPrice = product.minOriginalPrice;
     final discountPct = _discountPercent(minPrice, originalPrice);
-    final hasHash =
-        product.traceabilityHash != null && product.traceabilityHash!.isNotEmpty;
+    final hasHash = product.traceabilityHash != null &&
+        product.traceabilityHash!.isNotEmpty;
 
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surfaceCard,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.borderSubtle),
         boxShadow: [
           BoxShadow(
             color: AppColors.shadowSoft,
-            blurRadius: 14,
-            offset: const Offset(0, 4),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
@@ -58,8 +59,9 @@ class ProductCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // Clean 1:1-proportioned product image
               SizedBox(
-                height: 146,
+                height: 158,
                 width: double.infinity,
                 child: Stack(
                   fit: StackFit.expand,
@@ -69,83 +71,63 @@ class ProductCard extends StatelessWidget {
                         imageUrl: imageUrl,
                         fit: BoxFit.cover,
                         placeholder: (_, __) => const ShimmerBox(
-                          height: 146,
+                          height: 158,
                           borderRadius: 0,
                         ),
                         errorWidget: (_, __, ___) => const _ImagePlaceholder(),
                       )
                     else
                       const _ImagePlaceholder(),
-                    // Subtle bottom gradient for badge legibility
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      bottom: 0,
-                      height: 44,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [
-                              Colors.transparent,
-                              Colors.black.withValues(alpha: 0.22),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    // OCOP Star Pill
+                    // Top-left compact OCOP tag
                     Positioned(
                       top: 8,
                       left: 8,
                       child: Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 7,
-                          vertical: 3.5,
+                          vertical: 3,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.brandGoldSoft.withValues(alpha: 0.96),
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(
-                            color: AppColors.brandGold.withValues(alpha: 0.28),
-                          ),
+                          color: AppColors.brandGold,
+                          borderRadius: BorderRadius.circular(6),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(
-                              Icons.workspace_premium_rounded,
-                              size: 11,
-                              color: AppColors.brandGoldDark,
-                            ),
-                            const SizedBox(width: 2.5),
                             Text(
                               'OCOP ${product.ocopStar}★',
                               style: const TextStyle(
                                 fontSize: 10,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                                 letterSpacing: -0.1,
-                                color: AppColors.brandGoldDark,
+                                color: Colors.white,
                               ),
                             ),
+                            if (hasHash) ...[
+                              const SizedBox(width: 3),
+                              const Icon(
+                                Icons.verified_rounded,
+                                size: 11,
+                                color: Colors.white,
+                              ),
+                            ],
                           ],
                         ),
                       ),
                     ),
-                    // Discount Pill
+                    // Top-right discount tag
                     if (discountPct != null)
                       Positioned(
                         top: 8,
                         right: 8,
                         child: Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 6.5,
-                            vertical: 3.5,
+                            horizontal: 6,
+                            vertical: 3,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.statusDanger,
-                            borderRadius: BorderRadius.circular(999),
+                            color: AppColors.priceRed,
+                            borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
                             '-$discountPct%',
@@ -157,49 +139,42 @@ class ProductCard extends StatelessWidget {
                           ),
                         ),
                       ),
-                    // SHA-256 Trust Badge
-                    if (hasHash)
+                    // Bottom-right translucent quick-cart icon on image
+                    if (onQuickAdd != null)
                       Positioned(
-                        left: 8,
+                        right: 8,
                         bottom: 8,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 7,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.95),
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: const Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.verified_user_rounded,
-                                size: 11,
-                                color: AppColors.brandPrimary,
+                        child: Material(
+                          color: Colors.black.withValues(alpha: 0.44),
+                          shape: const CircleBorder(),
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: () {
+                              HapticFeedback.lightImpact();
+                              onQuickAdd!();
+                            },
+                            child: const SizedBox(
+                              width: 32,
+                              height: 32,
+                              child: Icon(
+                                Icons.add_shopping_cart_rounded,
+                                color: Colors.white,
+                                size: 16,
                               ),
-                              SizedBox(width: 3),
-                              Text(
-                                'SHA-256',
-                                style: TextStyle(
-                                  fontSize: 9.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.brandPrimaryDark,
-                                ),
-                              ),
-                            ],
+                            ),
                           ),
                         ),
                       ),
                   ],
                 ),
               ),
+              // Tight, balanced 3-line info section
               Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(11, 10, 11, 11),
+                  padding: const EdgeInsets.fromLTRB(10, 9, 10, 9),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
                         product.name,
@@ -213,54 +188,32 @@ class ProductCard extends StatelessWidget {
                           height: 1.25,
                         ),
                       ),
-                      const SizedBox(height: 6),
-                      Row(
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(
-                            Icons.location_on_outlined,
-                            size: 12,
-                            color: AppColors.textMuted,
-                          ),
-                          const SizedBox(width: 2),
-                          Expanded(
-                            child: Text(
-                              product.originProvince.isNotEmpty
-                                  ? product.originProvince
-                                  : 'Việt Nam',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w500,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const Spacer(),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.baseline,
+                            textBaseline: TextBaseline.alphabetic,
+                            children: [
+                              Flexible(
+                                child: Text(
                                   AppFormatters.formatVnd(minPrice),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
                                     fontSize: 15,
                                     fontWeight: FontWeight.w800,
-                                    letterSpacing: -0.25,
-                                    color: AppColors.brandPrimary,
+                                    letterSpacing: -0.2,
+                                    color: AppColors.priceRed,
                                   ),
                                 ),
-                                if (discountPct != null &&
-                                    originalPrice != null)
-                                  Text(
+                              ),
+                              if (discountPct != null &&
+                                  originalPrice != null) ...[
+                                const SizedBox(width: 5),
+                                Flexible(
+                                  child: Text(
                                     AppFormatters.formatVnd(originalPrice),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
@@ -270,57 +223,33 @@ class ProductCard extends StatelessWidget {
                                       decoration: TextDecoration.lineThrough,
                                     ),
                                   ),
-                                const SizedBox(height: 3),
-                                Row(
-                                  children: [
-                                    const Icon(
-                                      Icons.star_rounded,
-                                      size: 13,
-                                      color: AppColors.brandGold,
-                                    ),
-                                    const SizedBox(width: 2.5),
-                                    Flexible(
-                                      child: Text(
-                                        product.averageRating > 0
-                                            ? '${product.averageRating.toStringAsFixed(1)} (${product.totalReviews})'
-                                            : 'Mới lên sàn',
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          fontSize: 10.5,
-                                          fontWeight: FontWeight.w500,
-                                          color: AppColors.textSecondary,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
                                 ),
                               ],
-                            ),
+                            ],
                           ),
-                          if (onQuickAdd != null) ...[
-                            const SizedBox(width: 6),
-                            Material(
-                              color: AppColors.brandPrimary,
-                              shape: const CircleBorder(),
-                              child: InkWell(
-                                customBorder: const CircleBorder(),
-                                onTap: () {
-                                  HapticFeedback.lightImpact();
-                                  onQuickAdd!();
-                                },
-                                child: const SizedBox(
-                                  width: 32,
-                                  height: 32,
-                                  child: Icon(
-                                    Icons.add_rounded,
-                                    color: Colors.white,
-                                    size: 19,
+                          const SizedBox(height: 3),
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.star_rounded,
+                                size: 13,
+                                color: AppColors.brandGold,
+                              ),
+                              const SizedBox(width: 2),
+                              Flexible(
+                                child: Text(
+                                  _buildMetaLine(product),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w500,
+                                    color: AppColors.textSecondary,
                                   ),
                                 ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ],
                       ),
                     ],
@@ -333,6 +262,17 @@ class ProductCard extends StatelessWidget {
       ),
     );
   }
+
+  String _buildMetaLine(ProductModel p) {
+    final ratingPart = p.averageRating > 0
+        ? '${p.averageRating.toStringAsFixed(1)} (${p.totalReviews})'
+        : 'Mới';
+    final province = p.originProvince.trim();
+    if (province.isEmpty) {
+      return ratingPart;
+    }
+    return '$ratingPart • $province';
+  }
 }
 
 class _ImagePlaceholder extends StatelessWidget {
@@ -341,24 +281,19 @@ class _ImagePlaceholder extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [AppColors.brandPrimaryTint, AppColors.brandPrimarySoft],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-      ),
+      color: AppColors.brandPrimaryTint,
       child: Center(
         child: Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.85),
+            color: AppColors.surfaceCard,
             shape: BoxShape.circle,
+            border: Border.all(color: AppColors.borderSubtle),
           ),
           child: const Icon(
-            Icons.eco_rounded,
+            Icons.eco_outlined,
             color: AppColors.brandPrimary,
-            size: 28,
+            size: 26,
           ),
         ),
       ),

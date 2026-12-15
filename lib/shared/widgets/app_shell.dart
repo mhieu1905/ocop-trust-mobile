@@ -27,127 +27,110 @@ class AppShell extends ConsumerWidget {
         ref.watch(cartControllerProvider).valueOrNull?.totalQuantity ?? 0;
 
     return Scaffold(
+      backgroundColor: AppColors.surfaceCanvas,
       body: navigationShell,
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: AppColors.surfaceCard,
-          border: const Border(top: BorderSide(color: AppColors.borderSubtle)),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.shadowMedium,
-              blurRadius: 20,
-              offset: const Offset(0, -6),
-            ),
-          ],
-        ),
-        child: SafeArea(
-          top: false,
-          child: SizedBox(
-            height: 68,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Row(
-                  children: [
-                    _NavTabItem(
-                      icon: Icons.home_outlined,
-                      activeIcon: Icons.home_rounded,
-                      label: 'Trang chủ',
-                      isSelected: currentIndex == 0,
-                      onTap: () => _onDestinationSelected(0),
-                    ),
-                    _NavTabItem(
-                      icon: Icons.storefront_outlined,
-                      activeIcon: Icons.storefront_rounded,
-                      label: 'Nông sản',
-                      isSelected: currentIndex == 1,
-                      onTap: () => _onDestinationSelected(1),
-                    ),
-                    const Expanded(child: SizedBox()),
-                    _NavTabItem(
-                      icon: Icons.shopping_bag_outlined,
-                      activeIcon: Icons.shopping_bag_rounded,
-                      label: 'Giỏ hàng',
-                      badgeCount: cartCount,
-                      isSelected: currentIndex == 3,
-                      onTap: () => _onDestinationSelected(3),
-                    ),
-                    _NavTabItem(
-                      icon: Icons.person_outline_rounded,
-                      activeIcon: Icons.person_rounded,
-                      label: 'Tài khoản',
-                      isSelected: currentIndex == 4,
-                      onTap: () => _onDestinationSelected(4),
-                    ),
-                  ],
-                ),
-                Positioned(
-                  top: -18,
-                  left: 0,
-                  right: 0,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Material(
-                        color: Colors.transparent,
-                        shape: const CircleBorder(),
-                        child: InkWell(
-                          customBorder: const CircleBorder(),
-                          onTap: () => _onDestinationSelected(2),
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 200),
-                            width: 56,
-                            height: 56,
-                            decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                colors: [
-                                  AppColors.brandPrimary,
-                                  AppColors.brandPrimaryDeep,
-                                ],
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                              ),
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: AppColors.surfaceCard,
-                                width: 3.5,
-                              ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: AppColors.brandPrimary.withValues(
-                                    alpha: currentIndex == 2 ? 0.45 : 0.30,
-                                  ),
-                                  blurRadius: currentIndex == 2 ? 16 : 12,
-                                  offset: const Offset(0, 5),
-                                ),
-                              ],
-                            ),
-                            child: const Icon(
-                              Icons.qr_code_scanner_rounded,
-                              color: Colors.white,
-                              size: 26,
-                            ),
-                          ),
-                        ),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
+          child: Row(
+            children: [
+              Expanded(
+                child: Container(
+                  height: 60,
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceCard,
+                    borderRadius: BorderRadius.circular(32),
+                    border: Border.all(color: AppColors.borderSubtle),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.shadowMedium,
+                        blurRadius: 20,
+                        offset: const Offset(0, 6),
                       ),
-                      const SizedBox(height: 3),
-                      Text(
-                        'Quét QR',
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: currentIndex == 2
-                              ? FontWeight.w700
-                              : FontWeight.w600,
-                          color: currentIndex == 2
-                              ? AppColors.brandPrimary
-                              : AppColors.textSecondary,
-                        ),
+                    ],
+                  ),
+                  child: Row(
+                    children: [
+                      _NavTabItem(
+                        icon: Icons.home_outlined,
+                        activeIcon: Icons.home_rounded,
+                        label: 'Trang chủ',
+                        isSelected: currentIndex == 0,
+                        onTap: () => _onDestinationSelected(0),
+                      ),
+                      _NavTabItem(
+                        icon: Icons.storefront_outlined,
+                        activeIcon: Icons.storefront_rounded,
+                        label: 'Nông sản',
+                        isSelected: currentIndex == 1,
+                        onTap: () => _onDestinationSelected(1),
+                      ),
+                      _NavTabItem(
+                        icon: Icons.shopping_bag_outlined,
+                        activeIcon: Icons.shopping_bag_rounded,
+                        label: 'Giỏ hàng',
+                        badgeCount: cartCount,
+                        isSelected: currentIndex == 3,
+                        onTap: () => _onDestinationSelected(3),
+                      ),
+                      _NavTabItem(
+                        icon: Icons.person_outline_rounded,
+                        activeIcon: Icons.person_rounded,
+                        label: 'Tài khoản',
+                        isSelected: currentIndex == 4,
+                        onTap: () => _onDestinationSelected(4),
                       ),
                     ],
                   ),
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(width: 10),
+              Tooltip(
+                message: 'Quét QR',
+                child: Material(
+                  color: Colors.transparent,
+                  shape: const CircleBorder(),
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: () => _onDestinationSelected(2),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      width: 58,
+                      height: 58,
+                      decoration: BoxDecoration(
+                        color: currentIndex == 2
+                            ? AppColors.brandPrimary
+                            : AppColors.surfaceCard,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: currentIndex == 2
+                              ? AppColors.brandPrimary
+                              : AppColors.borderSubtle,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: currentIndex == 2
+                                ? AppColors.brandGlow
+                                : AppColors.shadowMedium,
+                            blurRadius: 16,
+                            offset: const Offset(0, 5),
+                          ),
+                        ],
+                      ),
+                      child: Icon(
+                        Icons.qr_code_scanner_rounded,
+                        color: currentIndex == 2
+                            ? Colors.white
+                            : AppColors.brandPrimary,
+                        size: 24,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -175,28 +158,29 @@ class _NavTabItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Expanded(
-      child: InkWell(
-        onTap: onTap,
-        splashColor: AppColors.brandPrimarySoft.withValues(alpha: 0.4),
-        highlightColor: Colors.transparent,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Stack(
+      child: Tooltip(
+        message: label,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(24),
+          splashColor: AppColors.brandPrimarySoft.withValues(alpha: 0.5),
+          highlightColor: Colors.transparent,
+          child: Center(
+            child: Stack(
               clipBehavior: Clip.none,
               children: [
                 AnimatedContainer(
                   duration: const Duration(milliseconds: 200),
                   curve: Curves.easeOutCubic,
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 5,
+                    horizontal: 16,
+                    vertical: 9,
                   ),
                   decoration: BoxDecoration(
                     color: isSelected
                         ? AppColors.brandPrimarySoft
                         : Colors.transparent,
-                    borderRadius: BorderRadius.circular(999),
+                    borderRadius: BorderRadius.circular(24),
                   ),
                   child: Icon(
                     isSelected ? activeIcon : icon,
@@ -208,16 +192,16 @@ class _NavTabItem extends StatelessWidget {
                 ),
                 if (badgeCount > 0)
                   Positioned(
-                    right: 4,
-                    top: -2,
+                    right: 6,
+                    top: 2,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 5,
                         vertical: 1.5,
                       ),
-                      constraints: const BoxConstraints(minWidth: 18),
+                      constraints: const BoxConstraints(minWidth: 17),
                       decoration: BoxDecoration(
-                        color: AppColors.statusDanger,
+                        color: AppColors.priceRed,
                         borderRadius: BorderRadius.circular(999),
                         border: Border.all(
                           color: AppColors.surfaceCard,
@@ -237,20 +221,7 @@ class _NavTabItem extends StatelessWidget {
                   ),
               ],
             ),
-            const SizedBox(height: 3),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 10.5,
-                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                color: isSelected
-                    ? AppColors.brandPrimary
-                    : AppColors.textSecondary,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );

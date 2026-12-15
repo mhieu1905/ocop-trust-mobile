@@ -61,6 +61,8 @@ class AddressApi {
     String id, {
     String? recipientName,
     String? phone,
+    String? provinceId,
+    String? wardId,
     String? province,
     String? district,
     String? ward,
@@ -72,6 +74,9 @@ class AddressApi {
       data: <String, dynamic>{
         if (recipientName != null) 'recipientName': recipientName.trim(),
         if (phone != null) 'phone': phone.trim(),
+        if (provinceId != null && provinceId.isNotEmpty)
+          'provinceId': provinceId,
+        if (wardId != null && wardId.isNotEmpty) 'wardId': wardId,
         if (province != null) 'province': province.trim(),
         if (district != null) 'district': district.trim(),
         if (ward != null) 'ward': ward.trim(),

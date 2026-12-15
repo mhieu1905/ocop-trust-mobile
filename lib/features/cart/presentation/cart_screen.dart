@@ -240,7 +240,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                                   fontSize: 18.5,
                                   fontWeight: FontWeight.w800,
                                   letterSpacing: -0.3,
-                                  color: AppColors.brandPrimary,
+                                  color: AppColors.priceRed,
                                 ),
                               ),
                             ],
@@ -249,12 +249,19 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                         const SizedBox(width: 12),
                         Expanded(
                           child: ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.brandGoldCta,
+                              foregroundColor: AppColors.brandGoldCtaText,
+                            ),
                             onPressed: () => context.push('/checkout'),
                             icon: const Icon(
                               Icons.arrow_forward_rounded,
                               size: 18,
                             ),
-                            label: const Text('Thanh toán'),
+                            label: const Text(
+                              'Thanh toán',
+                              style: TextStyle(fontWeight: FontWeight.w700),
+                            ),
                           ),
                         ),
                       ],

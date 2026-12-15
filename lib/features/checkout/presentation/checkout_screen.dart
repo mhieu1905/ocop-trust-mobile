@@ -9,6 +9,7 @@ import '../../../shared/widgets/state_views.dart';
 import '../../../shared/widgets/surface_card.dart';
 import '../../account/data/address_api.dart';
 import '../../account/data/address_models.dart';
+import '../../account/presentation/widgets/address_form_sheet.dart';
 import '../../cart/data/cart_models.dart';
 import '../../cart/presentation/cart_controller.dart';
 import '../data/checkout_api.dart';
@@ -211,140 +212,10 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   }
 
   Future<void> _openQuickAddAddressDialog(CartModel cart) async {
-    final formKey = GlobalKey<FormState>();
-    final nameCtrl = TextEditingController();
-    final phoneCtrl = TextEditingController();
-    final provinceCtrl = TextEditingController();
-    final districtCtrl = TextEditingController();
-    final wardCtrl = TextEditingController();
-    final streetCtrl = TextEditingController();
-
-    final created = await showDialog<UserAddressModel>(
-      context: context,
-      builder: (context) {
-        bool saving = false;
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return AlertDialog(
-              title: const Text('Thêm địa chỉ giao hàng'),
-              content: SingleChildScrollView(
-                child: Form(
-                  key: formKey,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      TextFormField(
-                        controller: nameCtrl,
-                        decoration:
-                            const InputDecoration(labelText: 'Tên người nhận'),
-                        validator: (v) =>
-                            v == null || v.trim().isEmpty ? 'Bắt buộc' : null,
-                      ),
-                      const SizedBox(height: 10),
-                      TextFormField(
-                        controller: phoneCtrl,
-                        keyboardType: TextInputType.phone,
-                        decoration:
-                            const InputDecoration(labelText: 'Số điện thoại'),
-                        validator: (v) =>
-                            v == null || v.trim().isEmpty ? 'Bắt buộc' : null,
-                      ),
-                      const SizedBox(height: 10),
-                      TextFormField(
-                        controller: provinceCtrl,
-                        decoration: const InputDecoration(
-                          labelText: 'Tỉnh / Thành phố',
-                        ),
-                        validator: (v) =>
-                            v == null || v.trim().isEmpty ? 'Bắt buộc' : null,
-                      ),
-                      const SizedBox(height: 10),
-                      TextFormField(
-                        controller: districtCtrl,
-                        decoration:
-                            const InputDecoration(labelText: 'Quận / Huyện'),
-                        validator: (v) =>
-                            v == null || v.trim().isEmpty ? 'Bắt buộc' : null,
-                      ),
-                      const SizedBox(height: 10),
-                      TextFormField(
-                        controller: wardCtrl,
-                        decoration:
-                            const InputDecoration(labelText: 'Phường / Xã'),
-                        validator: (v) =>
-                            v == null || v.trim().isEmpty ? 'Bắt buộc' : null,
-                      ),
-                      const SizedBox(height: 10),
-                      TextFormField(
-                        controller: streetCtrl,
-                        decoration: const InputDecoration(
-                          labelText: 'Số nhà, tên đường',
-                        ),
-                        validator: (v) =>
-                            v == null || v.trim().isEmpty ? 'Bắt buộc' : null,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: saving ? null : () => Navigator.of(context).pop(),
-                  child: const Text('Hủy'),
-                ),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    minimumSize: const Size(0, 42),
-                  ),
-                  onPressed: saving
-                      ? null
-                      : () async {
-                          if (!formKey.currentState!.validate()) {
-                            return;
-                          }
-                          setDialogState(() => saving = true);
-                          try {
-                            final address = await ref
-                                .read(addressApiProvider)
-                                .createAddress(
-                                  recipientName: nameCtrl.text,
-                                  phone: phoneCtrl.text,
-                                  province: provinceCtrl.text,
-                                  district: districtCtrl.text,
-                                  ward: wardCtrl.text,
-                                  street: streetCtrl.text,
-                                  isDefault: true,
-                                );
-                            if (context.mounted) {
-                              Navigator.of(context).pop(address);
-                            }
-                          } on ApiException catch (error) {
-                            setDialogState(() => saving = false);
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(error.message),
-                                  backgroundColor: AppColors.statusDanger,
-                                ),
-                              );
-                            }
-                          }
-                        },
-                  child: Text(saving ? 'Đang lưu...' : 'Lưu địa chỉ'),
-                ),
-              ],
-            );
-          },
-        );
-      },
+    final created = await showAddressFormSheet(
+      context,
+      defaultChecked: true,
     );
-
-    nameCtrl.dispose();
-    phoneCtrl.dispose();
-    provinceCtrl.dispose();
-    districtCtrl.dispose();
-    wardCtrl.dispose();
-    streetCtrl.dispose();
 
     if (created != null && mounted) {
       ref.invalidate(addressesProvider);

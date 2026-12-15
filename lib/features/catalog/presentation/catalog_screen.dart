@@ -350,7 +350,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                         ),
                       ),
                       SliverPadding(
-                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 104),
                         sliver: SliverGrid(
                           delegate: SliverChildBuilderDelegate(
                             (context, index) {
@@ -368,7 +368,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                             crossAxisCount: 2,
                             mainAxisSpacing: 12,
                             crossAxisSpacing: 12,
-                            mainAxisExtent: 312,
+                            mainAxisExtent: 262,
                           ),
                         ),
                       ),

@@ -103,6 +103,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final categoriesAsync = ref.watch(categoriesProvider);
     final featuredAsync = ref.watch(featuredProductsProvider);
     final newestAsync = ref.watch(newestProductsProvider);
+    final authState = ref.watch(authControllerProvider);
     final unreadCount =
         ref.watch(unreadNotificationCountProvider).valueOrNull ?? 0;
 
@@ -115,6 +116,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           slivers: [
             SliverToBoxAdapter(
               child: _EditorialHeader(
+                userName: authState.user?.fullName,
                 unreadCount: unreadCount,
                 onTapAi: () => context.push('/assistant'),
                 onTapNotifications: () => context.push('/notifications'),
@@ -123,7 +125,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
             ),
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 104),
               sliver: SliverList(
                 delegate: SliverChildListDelegate([
                   _HeroBanner(
@@ -309,6 +311,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
 class _EditorialHeader extends StatelessWidget {
   const _EditorialHeader({
+    this.userName,
     required this.unreadCount,
     required this.onTapAi,
     required this.onTapNotifications,
@@ -316,88 +319,83 @@ class _EditorialHeader extends StatelessWidget {
     required this.onTapScan,
   });
 
+  final String? userName;
   final int unreadCount;
   final VoidCallback onTapAi;
   final VoidCallback onTapNotifications;
   final VoidCallback onTapSearch;
   final VoidCallback onTapScan;
 
+  String _timeGreeting() {
+    final hour = DateTime.now().hour;
+    if (hour < 11) {
+      return 'Chào buổi sáng';
+    }
+    if (hour < 14) {
+      return 'Chào buổi trưa';
+    }
+    if (hour < 18) {
+      return 'Chào buổi chiều';
+    }
+    return 'Chào buổi tối';
+  }
+
   @override
   Widget build(BuildContext context) {
+    final displayName = (userName != null && userName!.trim().isNotEmpty)
+        ? userName!.trim()
+        : null;
+
     return Container(
       padding: EdgeInsets.fromLTRB(
         16,
-        MediaQuery.of(context).padding.top + 12,
+        MediaQuery.of(context).padding.top + 10,
         16,
         14,
       ),
       decoration: const BoxDecoration(
-        color: AppColors.surfaceCard,
-        border: Border(bottom: BorderSide(color: AppColors.borderSubtle)),
+        gradient: LinearGradient(
+          colors: [
+            Color(0xFFE3F3EA),
+            AppColors.surfaceCanvas,
+          ],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+        ),
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               Container(
-                width: 40,
-                height: 40,
+                width: 36,
+                height: 36,
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [
-                      AppColors.brandPrimary,
-                      AppColors.brandPrimaryDeep,
-                    ],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(13),
+                  color: AppColors.brandPrimary,
+                  borderRadius: BorderRadius.circular(11),
                 ),
                 child: const Icon(
                   Icons.eco_rounded,
                   color: Colors.white,
-                  size: 22,
+                  size: 20,
                 ),
               ),
-              const SizedBox(width: 11),
+              const SizedBox(width: 10),
               const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'OCOP-Trust',
-                      style: TextStyle(
-                        color: AppColors.textPrimary,
-                        fontSize: 18.5,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.4,
-                      ),
-                    ),
-                    SizedBox(height: 1),
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.verified_rounded,
-                          size: 12,
-                          color: AppColors.brandPrimary,
-                        ),
-                        SizedBox(width: 4),
-                        Text(
-                          'Nông sản chuẩn gốc Việt Nam',
-                          style: TextStyle(
-                            color: AppColors.textSecondary,
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+                child: Text(
+                  'OCOP-Trust',
+                  style: TextStyle(
+                    color: AppColors.brandPrimaryDeep,
+                    fontSize: 19,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.4,
+                  ),
                 ),
               ),
               _HeaderIconButton(
                 icon: Icons.auto_awesome_rounded,
-                backgroundColor: AppColors.brandGoldSoft,
+                backgroundColor: AppColors.surfaceCard,
                 iconColor: AppColors.brandGoldDark,
                 onTap: onTapAi,
                 tooltip: 'Trợ lý AI OCOP',
@@ -405,7 +403,7 @@ class _EditorialHeader extends StatelessWidget {
               const SizedBox(width: 8),
               _HeaderIconButton(
                 icon: Icons.notifications_none_rounded,
-                backgroundColor: AppColors.surfaceMuted,
+                backgroundColor: AppColors.surfaceCard,
                 iconColor: AppColors.textPrimary,
                 badgeCount: unreadCount,
                 onTap: onTapNotifications,
@@ -413,15 +411,42 @@ class _EditorialHeader extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 14),
-          // Search Bar CTA
+          const SizedBox(height: 10),
+          Text.rich(
+            TextSpan(
+              text: '${_timeGreeting()}, ',
+              style: const TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 13.5,
+                fontWeight: FontWeight.w500,
+              ),
+              children: [
+                TextSpan(
+                  text: displayName ?? 'bạn yêu nông sản Việt',
+                  style: const TextStyle(
+                    color: AppColors.textPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          // Crisp floating pill Search Bar
           Container(
-            height: 48,
+            height: 46,
             padding: const EdgeInsets.only(left: 14, right: 6),
             decoration: BoxDecoration(
-              color: AppColors.surfaceCanvas,
+              color: AppColors.surfaceCard,
               borderRadius: BorderRadius.circular(999),
               border: Border.all(color: AppColors.borderSubtle),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.shadowSoft,
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ],
             ),
             child: Row(
               children: [
@@ -433,13 +458,13 @@ class _EditorialHeader extends StatelessWidget {
                       children: [
                         Icon(
                           Icons.search_rounded,
-                          color: AppColors.textSecondary,
+                          color: AppColors.textMuted,
                           size: 20,
                         ),
                         SizedBox(width: 9),
                         Expanded(
                           child: Text(
-                            'Tìm gạo ST25, trà Thái Nguyên, mật ong...',
+                            'Bạn muốn mua đặc sản OCOP gì hôm nay?',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -453,7 +478,7 @@ class _EditorialHeader extends StatelessWidget {
                   ),
                 ),
                 Material(
-                  color: AppColors.brandPrimary,
+                  color: AppColors.brandPrimarySoft,
                   shape: const CircleBorder(),
                   child: InkWell(
                     customBorder: const CircleBorder(),
@@ -463,7 +488,7 @@ class _EditorialHeader extends StatelessWidget {
                       height: 36,
                       child: Icon(
                         Icons.qr_code_scanner_rounded,
-                        color: Colors.white,
+                        color: AppColors.brandPrimary,
                         size: 18,
                       ),
                     ),
@@ -1057,7 +1082,7 @@ class _ProductGrid extends StatelessWidget {
         crossAxisCount: 2,
         mainAxisSpacing: 12,
         crossAxisSpacing: 12,
-        mainAxisExtent: 312,
+        mainAxisExtent: 262,
       ),
       itemBuilder: (context, index) {
         final product = products[index];

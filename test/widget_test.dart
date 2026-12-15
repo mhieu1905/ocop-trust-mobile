@@ -23,6 +23,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('OCOP-Trust'), findsOneWidget);
-    expect(find.text('Quét QR'), findsAtLeastNWidgets(1));
+    expect(find.byTooltip('Quét QR'), findsOneWidget);
   });
 }

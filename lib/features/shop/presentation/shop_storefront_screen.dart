@@ -541,7 +541,7 @@ class _ShopStorefrontScreenState extends ConsumerState<ShopStorefrontScreen> {
                           crossAxisCount: 2,
                           mainAxisSpacing: 12,
                           crossAxisSpacing: 12,
-                          childAspectRatio: 0.64,
+                          mainAxisExtent: 262,
                         ),
                         delegate: SliverChildBuilderDelegate(
                           (context, index) {

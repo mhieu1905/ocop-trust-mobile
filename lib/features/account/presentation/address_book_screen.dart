@@ -7,6 +7,7 @@ import '../../../shared/widgets/state_views.dart';
 import '../../../shared/widgets/surface_card.dart';
 import '../data/address_api.dart';
 import '../data/address_models.dart';
+import 'widgets/address_form_sheet.dart';
 
 /// Delivery address book screen wired to `GET/POST/PATCH/DELETE /me/addresses`.
 class AddressBookScreen extends ConsumerStatefulWidget {
@@ -18,167 +19,12 @@ class AddressBookScreen extends ConsumerStatefulWidget {
 
 class _AddressBookScreenState extends ConsumerState<AddressBookScreen> {
   Future<void> _openAddressForm({UserAddressModel? existing}) async {
-    final formKey = GlobalKey<FormState>();
-    final nameCtrl = TextEditingController(text: existing?.recipientName ?? '');
-    final phoneCtrl = TextEditingController(text: existing?.phone ?? '');
-    final provinceCtrl = TextEditingController(text: existing?.province ?? '');
-    final districtCtrl = TextEditingController(text: existing?.district ?? '');
-    final wardCtrl = TextEditingController(text: existing?.ward ?? '');
-    final streetCtrl = TextEditingController(text: existing?.street ?? '');
-    bool isDefault = existing?.isDefault ?? false;
-
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (context) {
-        bool saving = false;
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return AlertDialog(
-              title: Text(
-                existing == null ? 'Thêm địa chỉ mới' : 'Cập nhật địa chỉ',
-              ),
-              content: SingleChildScrollView(
-                child: Form(
-                  key: formKey,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      TextFormField(
-                        controller: nameCtrl,
-                        decoration:
-                            const InputDecoration(labelText: 'Tên người nhận'),
-                        validator: (v) =>
-                            v == null || v.trim().isEmpty ? 'Bắt buộc' : null,
-                      ),
-                      const SizedBox(height: 10),
-                      TextFormField(
-                        controller: phoneCtrl,
-                        keyboardType: TextInputType.phone,
-                        decoration:
-                            const InputDecoration(labelText: 'Số điện thoại'),
-                        validator: (v) =>
-                            v == null || v.trim().isEmpty ? 'Bắt buộc' : null,
-                      ),
-                      const SizedBox(height: 10),
-                      TextFormField(
-                        controller: provinceCtrl,
-                        decoration: const InputDecoration(
-                          labelText: 'Tỉnh / Thành phố',
-                        ),
-                        validator: (v) =>
-                            v == null || v.trim().isEmpty ? 'Bắt buộc' : null,
-                      ),
-                      const SizedBox(height: 10),
-                      TextFormField(
-                        controller: districtCtrl,
-                        decoration:
-                            const InputDecoration(labelText: 'Quận / Huyện'),
-                        validator: (v) =>
-                            v == null || v.trim().isEmpty ? 'Bắt buộc' : null,
-                      ),
-                      const SizedBox(height: 10),
-                      TextFormField(
-                        controller: wardCtrl,
-                        decoration:
-                            const InputDecoration(labelText: 'Phường / Xã'),
-                        validator: (v) =>
-                            v == null || v.trim().isEmpty ? 'Bắt buộc' : null,
-                      ),
-                      const SizedBox(height: 10),
-                      TextFormField(
-                        controller: streetCtrl,
-                        decoration: const InputDecoration(
-                          labelText: 'Số nhà, tên đường',
-                        ),
-                        validator: (v) =>
-                            v == null || v.trim().isEmpty ? 'Bắt buộc' : null,
-                      ),
-                      const SizedBox(height: 6),
-                      CheckboxListTile(
-                        contentPadding: EdgeInsets.zero,
-                        activeColor: AppColors.brandPrimary,
-                        title: const Text('Đặt làm địa chỉ mặc định'),
-                        value: isDefault,
-                        onChanged: (v) =>
-                            setDialogState(() => isDefault = v ?? false),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed:
-                      saving ? null : () => Navigator.of(context).pop(false),
-                  child: const Text('Hủy'),
-                ),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    minimumSize: const Size(0, 42),
-                  ),
-                  onPressed: saving
-                      ? null
-                      : () async {
-                          if (!formKey.currentState!.validate()) {
-                            return;
-                          }
-                          setDialogState(() => saving = true);
-                          try {
-                            final api = ref.read(addressApiProvider);
-                            if (existing == null) {
-                              await api.createAddress(
-                                recipientName: nameCtrl.text,
-                                phone: phoneCtrl.text,
-                                province: provinceCtrl.text,
-                                district: districtCtrl.text,
-                                ward: wardCtrl.text,
-                                street: streetCtrl.text,
-                                isDefault: isDefault,
-                              );
-                            } else {
-                              await api.updateAddress(
-                                existing.id,
-                                recipientName: nameCtrl.text,
-                                phone: phoneCtrl.text,
-                                province: provinceCtrl.text,
-                                district: districtCtrl.text,
-                                ward: wardCtrl.text,
-                                street: streetCtrl.text,
-                                isDefault: isDefault,
-                              );
-                            }
-                            if (context.mounted) {
-                              Navigator.of(context).pop(true);
-                            }
-                          } on ApiException catch (error) {
-                            setDialogState(() => saving = false);
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(error.message),
-                                  backgroundColor: AppColors.statusDanger,
-                                ),
-                              );
-                            }
-                          }
-                        },
-                  child: Text(saving ? 'Đang lưu...' : 'Lưu'),
-                ),
-              ],
-            );
-          },
-        );
-      },
+    final saved = await showAddressFormSheet(
+      context,
+      existing: existing,
     );
 
-    nameCtrl.dispose();
-    phoneCtrl.dispose();
-    provinceCtrl.dispose();
-    districtCtrl.dispose();
-    wardCtrl.dispose();
-    streetCtrl.dispose();
-
-    if (saved == true && mounted) {
+    if (saved != null && mounted) {
       ref.invalidate(addressesProvider);
     }
   }

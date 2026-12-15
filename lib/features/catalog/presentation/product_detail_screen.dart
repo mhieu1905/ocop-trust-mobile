@@ -265,9 +265,11 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                   ),
                 ),
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 110),
                   sliver: SliverList(
                     delegate: SliverChildListDelegate([
+                      const _TrustPillarsStrip(),
+                      const SizedBox(height: 12),
                       // Title, badges & price card
                       SurfaceCard(
                         child: Column(
@@ -364,10 +366,10 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                                       selectedVariant.price,
                                     ),
                                     style: const TextStyle(
-                                      fontSize: 25,
+                                      fontSize: 24,
                                       fontWeight: FontWeight.w800,
                                       letterSpacing: -0.5,
-                                      color: AppColors.brandPrimary,
+                                      color: AppColors.priceRed,
                                     ),
                                   ),
                                   if (selectedVariant.hasDiscount) ...[
@@ -663,7 +665,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                                     fontSize: 18,
                                     fontWeight: FontWeight.w800,
                                     letterSpacing: -0.3,
-                                    color: AppColors.brandPrimary,
+                                    color: AppColors.priceRed,
                                   ),
                                 ),
                               ],
@@ -673,6 +675,16 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                           Expanded(
                             flex: 2,
                             child: ElevatedButton.icon(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColors.brandGoldCta,
+                                foregroundColor: AppColors.brandGoldCtaText,
+                                disabledBackgroundColor: AppColors.borderSubtle,
+                                disabledForegroundColor: AppColors.textMuted,
+                                elevation: 0,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                              ),
                               onPressed: (!selectedVariant.isInStock ||
                                       _isAddingToCart)
                                   ? null
@@ -683,17 +695,20 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                                       height: 18,
                                       child: CircularProgressIndicator(
                                         strokeWidth: 2,
-                                        color: Colors.white,
+                                        color: AppColors.brandGoldCtaText,
                                       ),
                                     )
                                   : const Icon(
-                                      Icons.add_shopping_cart_rounded,
+                                      Icons.bolt_rounded,
                                       size: 20,
                                     ),
                               label: Text(
                                 selectedVariant.isInStock
                                     ? 'Thêm vào giỏ'
                                     : 'Hết hàng',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
                           ),
@@ -704,6 +719,64 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                 ),
         );
       },
+    );
+  }
+}
+
+class _TrustPillarsStrip extends StatelessWidget {
+  const _TrustPillarsStrip();
+
+  @override
+  Widget build(BuildContext context) {
+    const items = <(IconData, String)>[
+      (Icons.workspace_premium_outlined, 'OCOP\nViệt Nam'),
+      (Icons.verified_user_outlined, 'Nguồn gốc\nminh bạch'),
+      (Icons.local_shipping_outlined, 'Giao hàng\ntoàn quốc'),
+      (Icons.eco_outlined, 'Nông sản\nxanh sạch'),
+    ];
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceCard,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.borderSubtle),
+      ),
+      child: Row(
+        children: items.map((item) {
+          return Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 30,
+                  height: 30,
+                  decoration: const BoxDecoration(
+                    color: AppColors.brandPrimarySoft,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    item.$1,
+                    size: 16,
+                    color: AppColors.brandPrimary,
+                  ),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  item.$2,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textSecondary,
+                    height: 1.2,
+                  ),
+                ),
+              ],
+            ),
+          );
+        }).toList(),
+      ),
     );
   }
 }

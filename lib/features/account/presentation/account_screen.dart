@@ -370,6 +370,7 @@ class AccountScreen extends ConsumerWidget {
                       label: const Text('Đăng xuất'),
                     ),
                   ],
+                  const SizedBox(height: 24),
                 ],
               ),
             ),
