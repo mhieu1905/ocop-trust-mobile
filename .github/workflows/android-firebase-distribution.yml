@@ -101,29 +101,15 @@ jobs:
           } > "$RUNNER_TEMP/release-notes.txt"
 
       - name: Distribute APK to Firebase App Distribution
-        env:
-          FIREBASE_APP_ID: ${{ secrets.FIREBASE_ANDROID_APP_ID }}
-          FIREBASE_SA_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
-          FIREBASE_GROUPS_VAR: ${{ vars.FIREBASE_TESTER_GROUPS }}
-          INPUT_GROUPS: ${{ inputs.tester_groups }}
-        run: |
-          if [ -z "$FIREBASE_APP_ID" ] || [ -z "$FIREBASE_SA_JSON" ]; then
-            echo "::error::Missing FIREBASE_ANDROID_APP_ID or FIREBASE_SERVICE_ACCOUNT_JSON secret."
-            exit 1
-          fi
-
-          SA_PATH="$RUNNER_TEMP/firebase-service-account.json"
-          printf '%s' "$FIREBASE_SA_JSON" > "$SA_PATH"
-          chmod 600 "$SA_PATH"
-          export GOOGLE_APPLICATION_CREDENTIALS="$SA_PATH"
-
-          GROUPS="${INPUT_GROUPS:-${FIREBASE_GROUPS_VAR:-testers}}"
-
-          npx --yes firebase-tools@latest appdistribution:distribute \
-            build/app/outputs/flutter-apk/app-release.apk \
-            --app "$FIREBASE_APP_ID" \
-            --groups "$GROUPS" \
-            --release-notes-file "$RUNNER_TEMP/release-notes.txt"
+        uses: wzieba/Firebase-Distribution-Github-Action@v1
+        with:
+          appId: ${{ secrets.FIREBASE_ANDROID_APP_ID }}
+          serviceCredentialsFileContent: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          groups: ${{ inputs.tester_groups || vars.FIREBASE_TESTER_GROUPS || 'testers' }}
+          testers: ${{ vars.FIREBASE_TESTERS }}
+          file: build/app/outputs/flutter-apk/app-release.apk
+          releaseNotesFile: ${{ runner.temp }}/release-notes.txt
+          debug: true
 
       - name: Clean up temporary credentials
         if: always()
