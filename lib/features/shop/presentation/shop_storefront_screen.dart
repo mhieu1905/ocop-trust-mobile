@@ -14,6 +14,7 @@ import '../../cart/data/cart_api.dart';
 import '../../cart/presentation/cart_controller.dart';
 import '../../catalog/data/catalog_models.dart';
 import '../../catalog/presentation/widgets/product_card.dart';
+import '../../chat/presentation/chat_navigation_helper.dart';
 import '../data/shop_api.dart';
 
 /// Public OCOP Cooperative / Shop Storefront screen wired to
@@ -355,6 +356,30 @@ class _ShopStorefrontScreenState extends ConsumerState<ShopStorefrontScreen> {
                                     )
                                   else
                                     const Spacer(),
+                                  SizedBox(
+                                    height: 40,
+                                    child: OutlinedButton.icon(
+                                      style: OutlinedButton.styleFrom(
+                                        minimumSize: const Size(0, 40),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 12,
+                                        ),
+                                      ),
+                                      onPressed: () => openShopChat(
+                                        context: context,
+                                        ref: ref,
+                                        shopId: shop.id,
+                                        shopName: shop.name,
+                                        shopLogoUrl: shop.logoUrl,
+                                      ),
+                                      icon: const Icon(
+                                        Icons.chat_bubble_outline_rounded,
+                                        size: 16,
+                                      ),
+                                      label: const Text('Nhắn tin'),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
                                   SizedBox(
                                     height: 40,
                                     child: isFollowing

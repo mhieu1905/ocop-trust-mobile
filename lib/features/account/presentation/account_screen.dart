@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../shared/widgets/surface_card.dart';
 import '../../auth/presentation/auth_controller.dart';
+import '../../chat/data/chat_api.dart';
 import '../../notifications/data/notification_api.dart';
 
 /// Account Hub screen with curved Forest Green profile header,
@@ -18,6 +19,8 @@ class AccountScreen extends ConsumerWidget {
     final user = authState.user;
     final unreadCount =
         ref.watch(unreadNotificationCountProvider).valueOrNull ?? 0;
+    final unreadChatCount =
+        ref.watch(unreadChatCountProvider).valueOrNull ?? 0;
 
     return Scaffold(
       backgroundColor: AppColors.surfaceCanvas,
@@ -253,7 +256,7 @@ class AccountScreen extends ConsumerWidget {
                                 label: 'Đánh giá',
                                 bgColor: AppColors.statusInfoSoft,
                                 iconColor: AppColors.statusInfo,
-                                onTap: () => context.push('/orders'),
+                                onTap: () => context.push('/reviews'),
                               ),
                             ],
                           ),
@@ -297,6 +300,44 @@ class AccountScreen extends ConsumerWidget {
                           ),
                           const Divider(height: 1, indent: 64),
                           _AccountMenuRow(
+                            icon: Icons.chat_bubble_outline_rounded,
+                            iconBg: AppColors.brandPrimarySoft,
+                            iconColor: AppColors.brandPrimary,
+                            title: 'Tin nhắn với Hợp tác xã',
+                            trailingBadge: unreadChatCount > 0
+                                ? Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.statusDanger,
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
+                                    child: Text(
+                                      unreadChatCount > 99
+                                          ? '99+'
+                                          : '$unreadChatCount',
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  )
+                                : null,
+                            onTap: () => context.push('/chats'),
+                          ),
+                          const Divider(height: 1, indent: 64),
+                          _AccountMenuRow(
+                            icon: Icons.rate_review_outlined,
+                            iconBg: AppColors.brandGoldSoft,
+                            iconColor: AppColors.brandGoldDark,
+                            title: 'Đánh giá của tôi',
+                            onTap: () => context.push('/reviews'),
+                          ),
+                          const Divider(height: 1, indent: 64),
+                          _AccountMenuRow(
                             icon: Icons.favorite_border_rounded,
                             iconBg: AppColors.statusDangerSoft,
                             iconColor: AppColors.statusDanger,
@@ -326,6 +367,19 @@ class AccountScreen extends ConsumerWidget {
                             iconColor: AppColors.textPrimary,
                             title: 'Hồ sơ & Ngân hàng hoàn tiền',
                             onTap: () => context.push('/profile/edit'),
+                          ),
+                          const Divider(height: 1, indent: 64),
+                          _AccountMenuRow(
+                            icon: Icons.lock_outline_rounded,
+                            iconBg: AppColors.brandPrimarySoft,
+                            iconColor: AppColors.brandPrimary,
+                            title: 'Bảo mật & Đổi mật khẩu',
+                            onTap: () {
+                              ref
+                                  .read(authControllerProvider.notifier)
+                                  .clearError();
+                              context.push('/security/password');
+                            },
                           ),
                           const Divider(height: 1, indent: 64),
                         ],

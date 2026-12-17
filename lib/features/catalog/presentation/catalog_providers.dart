@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../auth/presentation/auth_controller.dart';
 import '../data/catalog_api.dart';
 import '../data/catalog_models.dart';
 
@@ -129,5 +130,35 @@ final productReviewsProvider =
           rating: key.rating,
           hasImages: key.hasImages,
         );
+  },
+);
+
+/// Fetches personalized pgvector / trending recommendations from `GET /recommendations/for-you`.
+final forYouRecommendationsProvider =
+    FutureProvider<ProductRecommendationListModel>((ref) async {
+  // Re-evaluate automatically when auth state changes.
+  ref.watch(authControllerProvider.select((s) => s.user?.id));
+  return ref
+      .watch(catalogApiProvider)
+      .getPersonalizedRecommendations(limit: 8);
+});
+
+/// Fetches semantically similar OCOP products from `GET /recommendations/products/:id/similar`.
+final similarProductsProvider =
+    FutureProvider.family<ProductRecommendationListModel, String>(
+  (ref, productId) async {
+    return ref
+        .watch(catalogApiProvider)
+        .getSimilarProducts(productId, limit: 6);
+  },
+);
+
+/// Fetches co-purchased OCOP products from `GET /recommendations/products/:id/bought-together`.
+final boughtTogetherProductsProvider =
+    FutureProvider.family<ProductRecommendationListModel, String>(
+  (ref, productId) async {
+    return ref
+        .watch(catalogApiProvider)
+        .getBoughtTogetherProducts(productId, limit: 6);
   },
 );

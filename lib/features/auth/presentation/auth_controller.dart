@@ -223,6 +223,78 @@ class AuthController extends Notifier<AuthState> {
     }
   }
 
+  Future<String?> forgotPassword({required String email}) async {
+    state = state.copyWith(isLoading: true, clearError: true);
+    try {
+      final message = await ref.read(authApiProvider).forgotPassword(
+            email: email,
+          );
+      state = state.copyWith(isLoading: false, clearError: true);
+      return message;
+    } on ApiException catch (error) {
+      state = state.copyWith(isLoading: false, errorMessage: error.message);
+      return null;
+    } catch (_) {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: 'Không thể gửi mã OTP đặt lại mật khẩu. Vui lòng thử lại.',
+      );
+      return null;
+    }
+  }
+
+  Future<String?> resetPassword({
+    required String email,
+    required String otp,
+    required String newPassword,
+  }) async {
+    state = state.copyWith(isLoading: true, clearError: true);
+    try {
+      final message = await ref.read(authApiProvider).resetPassword(
+            email: email,
+            otp: otp,
+            newPassword: newPassword,
+          );
+      state = state.copyWith(isLoading: false, clearError: true);
+      return message;
+    } on ApiException catch (error) {
+      state = state.copyWith(isLoading: false, errorMessage: error.message);
+      return null;
+    } catch (_) {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: 'Đặt lại mật khẩu thất bại. Vui lòng kiểm tra lại mã OTP.',
+      );
+      return null;
+    }
+  }
+
+  Future<String?> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    state = state.copyWith(isLoading: true, clearError: true);
+    try {
+      final message = await ref.read(authApiProvider).changePassword(
+            currentPassword: currentPassword,
+            newPassword: newPassword,
+          );
+      // Backend revokes all sessions upon password change; clear local credentials.
+      await ref.read(tokenStorageProvider).clearTokens();
+      state = const AuthState(isInitialized: true);
+      return message;
+    } on ApiException catch (error) {
+      state = state.copyWith(isLoading: false, errorMessage: error.message);
+      return null;
+    } catch (_) {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: 'Không thể đổi mật khẩu lúc này. Vui lòng thử lại.',
+      );
+      return null;
+    }
+  }
+
   Future<void> logout() async {
     final tokenStorage = ref.read(tokenStorageProvider);
     final refreshToken = await tokenStorage.getRefreshToken();

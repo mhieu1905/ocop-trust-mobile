@@ -91,6 +91,47 @@ class CatalogApi {
     );
     return response.data;
   }
+
+  Future<ProductRecommendationListModel> getPersonalizedRecommendations({
+    int limit = 8,
+  }) async {
+    final response = await _apiClient.get<ProductRecommendationListModel>(
+      '/recommendations/for-you',
+      queryParameters: <String, dynamic>{'limit': limit},
+      parser: (raw) => ProductRecommendationListModel.fromJson(
+        (raw as Map<String, dynamic>?) ?? <String, dynamic>{},
+      ),
+    );
+    return response.data;
+  }
+
+  Future<ProductRecommendationListModel> getSimilarProducts(
+    String productId, {
+    int limit = 6,
+  }) async {
+    final response = await _apiClient.get<ProductRecommendationListModel>(
+      '/recommendations/products/$productId/similar',
+      queryParameters: <String, dynamic>{'limit': limit},
+      parser: (raw) => ProductRecommendationListModel.fromJson(
+        (raw as Map<String, dynamic>?) ?? <String, dynamic>{},
+      ),
+    );
+    return response.data;
+  }
+
+  Future<ProductRecommendationListModel> getBoughtTogetherProducts(
+    String productId, {
+    int limit = 6,
+  }) async {
+    final response = await _apiClient.get<ProductRecommendationListModel>(
+      '/recommendations/products/$productId/bought-together',
+      queryParameters: <String, dynamic>{'limit': limit},
+      parser: (raw) => ProductRecommendationListModel.fromJson(
+        (raw as Map<String, dynamic>?) ?? <String, dynamic>{},
+      ),
+    );
+    return response.data;
+  }
 }
 
 final catalogApiProvider = Provider<CatalogApi>((ref) {

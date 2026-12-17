@@ -38,8 +38,73 @@ class AssistantApi {
     );
     return response.data;
   }
+
+  Future<List<ChatbotSessionInfo>> listSessions({
+    int page = 1,
+    int limit = 20,
+  }) async {
+    final response = await _apiClient.get<List<ChatbotSessionInfo>>(
+      '/chatbot/sessions',
+      queryParameters: <String, dynamic>{'page': page, 'limit': limit},
+      parser: (raw) {
+        if (raw is List) {
+          return raw
+              .whereType<Map<String, dynamic>>()
+              .map(ChatbotSessionInfo.fromJson)
+              .toList();
+        }
+        if (raw is Map<String, dynamic> && raw['items'] is List) {
+          return (raw['items'] as List)
+              .whereType<Map<String, dynamic>>()
+              .map(ChatbotSessionInfo.fromJson)
+              .toList();
+        }
+        return const <ChatbotSessionInfo>[];
+      },
+    );
+    return response.data;
+  }
+
+  Future<List<AssistantChatMessage>> getSessionMessages(
+    String sessionId, {
+    int page = 1,
+    int limit = 50,
+  }) async {
+    final response = await _apiClient.get<List<AssistantChatMessage>>(
+      '/chatbot/sessions/$sessionId/messages',
+      queryParameters: <String, dynamic>{'page': page, 'limit': limit},
+      parser: (raw) {
+        if (raw is List) {
+          return raw
+              .whereType<Map<String, dynamic>>()
+              .map(AssistantChatMessage.fromHistoryJson)
+              .toList();
+        }
+        if (raw is Map<String, dynamic> && raw['items'] is List) {
+          return (raw['items'] as List)
+              .whereType<Map<String, dynamic>>()
+              .map(AssistantChatMessage.fromHistoryJson)
+              .toList();
+        }
+        return const <AssistantChatMessage>[];
+      },
+    );
+    return response.data;
+  }
+
+  Future<void> deleteSession(String sessionId) async {
+    await _apiClient.delete<Object?>(
+      '/chatbot/sessions/$sessionId',
+      parser: (raw) => raw,
+    );
+  }
 }
 
 final assistantApiProvider = Provider<AssistantApi>((ref) {
   return AssistantApi(ref.watch(apiClientProvider));
+});
+
+final assistantSessionsProvider =
+    FutureProvider<List<ChatbotSessionInfo>>((ref) async {
+  return ref.watch(assistantApiProvider).listSessions();
 });

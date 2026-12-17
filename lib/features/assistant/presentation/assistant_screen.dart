@@ -5,7 +5,9 @@ import '../../../app/theme/app_colors.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/widgets/ocop_star_badge.dart';
+import '../../../shared/widgets/state_views.dart';
 import '../../../shared/widgets/surface_card.dart';
+import '../../auth/presentation/auth_controller.dart';
 import '../data/assistant_api.dart';
 import '../data/assistant_models.dart';
 
@@ -144,8 +146,227 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     }
   }
 
+  Future<void> _loadSessionHistory(ChatbotSessionInfo session) async {
+    setState(() => _isSending = true);
+    try {
+      final history = await ref
+          .read(assistantApiProvider)
+          .getSessionMessages(session.id);
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _sessionId = session.id;
+        _guestToken = null;
+        _messages
+          ..clear()
+          ..addAll(
+            history.isEmpty
+                ? const <AssistantChatMessage>[
+                    AssistantChatMessage(
+                      id: 'empty-session',
+                      isUser: false,
+                      content:
+                          'Cuộc trò chuyện này chưa có tin nhắn. Bạn muốn hỏi gì tiếp theo?',
+                      suggestedFollowUps: _starterPrompts,
+                    ),
+                  ]
+                : history,
+          );
+      });
+      _scrollToBottom();
+    } on ApiException catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(error.message),
+            backgroundColor: AppColors.statusDanger,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isSending = false);
+      }
+    }
+  }
+
+  Future<void> _openHistorySheet() async {
+    ref.invalidate(assistantSessionsProvider);
+    final selected = await showModalBottomSheet<ChatbotSessionInfo>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) {
+        return Consumer(
+          builder: (context, sheetRef, _) {
+            final sessionsAsync = sheetRef.watch(assistantSessionsProvider);
+            return SafeArea(
+              child: SizedBox(
+                height: MediaQuery.of(context).size.height * 0.62,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(18, 6, 12, 10),
+                      child: Row(
+                        children: [
+                          const Expanded(
+                            child: Text(
+                              'Lịch sử tư vấn AI',
+                              style: TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            onPressed: () => Navigator.of(sheetContext).pop(),
+                            icon: const Icon(Icons.close_rounded),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Divider(height: 1),
+                    Expanded(
+                      child: sessionsAsync.when(
+                        loading: () => const LoadingStateView(
+                          message: 'Đang tải lịch sử hội thoại...',
+                        ),
+                        error: (error, _) => ErrorStateView(
+                          message: error is ApiException
+                              ? error.message
+                              : 'Không thể tải lịch sử hội thoại.',
+                          onRetry: () =>
+                              sheetRef.invalidate(assistantSessionsProvider),
+                        ),
+                        data: (sessions) {
+                          if (sessions.isEmpty) {
+                            return const EmptyStateView(
+                              icon: Icons.history_rounded,
+                              title: 'Chưa có lịch sử trò chuyện',
+                              subtitle:
+                                  'Các cuộc trò chuyện tư vấn nông sản OCOP của bạn sẽ được lưu tự động tại đây.',
+                            );
+                          }
+                          return ListView.separated(
+                            padding: const EdgeInsets.all(14),
+                            itemCount: sessions.length,
+                            separatorBuilder: (_, __) =>
+                                const SizedBox(height: 8),
+                            itemBuilder: (context, index) {
+                              final item = sessions[index];
+                              final isActive = item.id == _sessionId;
+                              final timestamp =
+                                  item.lastMessageAt ?? item.createdAt;
+                              return SurfaceCard(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 10,
+                                ),
+                                color: isActive
+                                    ? AppColors.brandPrimaryTint
+                                    : AppColors.surfaceCard,
+                                borderColor: isActive
+                                    ? AppColors.brandPrimary
+                                    : AppColors.borderSubtle,
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: InkWell(
+                                        onTap: () =>
+                                            Navigator.of(sheetContext)
+                                                .pop(item),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              item.displayTitle,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.w700,
+                                                fontSize: 13.5,
+                                              ),
+                                            ),
+                                            if (timestamp != null) ...[
+                                              const SizedBox(height: 3),
+                                              Text(
+                                                AppFormatters.formatDateTime(
+                                                  timestamp,
+                                                ),
+                                                style: const TextStyle(
+                                                  fontSize: 11.5,
+                                                  color:
+                                                      AppColors.textSecondary,
+                                                ),
+                                              ),
+                                            ],
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                    IconButton(
+                                      tooltip: 'Xóa hội thoại',
+                                      visualDensity: VisualDensity.compact,
+                                      onPressed: () async {
+                                        try {
+                                          await sheetRef
+                                              .read(assistantApiProvider)
+                                              .deleteSession(item.id);
+                                          if (_sessionId == item.id &&
+                                              mounted) {
+                                            setState(() => _sessionId = null);
+                                          }
+                                          sheetRef.invalidate(
+                                            assistantSessionsProvider,
+                                          );
+                                        } on ApiException catch (err) {
+                                          if (sheetContext.mounted) {
+                                            ScaffoldMessenger.of(sheetContext)
+                                                .showSnackBar(
+                                              SnackBar(
+                                                content: Text(err.message),
+                                                backgroundColor:
+                                                    AppColors.statusDanger,
+                                              ),
+                                            );
+                                          }
+                                        }
+                                      },
+                                      icon: const Icon(
+                                        Icons.delete_outline_rounded,
+                                        size: 20,
+                                        color: AppColors.statusDanger,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+
+    if (selected != null && mounted) {
+      await _loadSessionHistory(selected);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final isAuthenticated = ref.watch(
+      authControllerProvider.select((s) => s.isAuthenticated),
+    );
     return Scaffold(
       appBar: AppBar(
         title: Row(
@@ -189,6 +410,12 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           ],
         ),
         actions: [
+          if (isAuthenticated)
+            IconButton(
+              tooltip: 'Lịch sử trò chuyện',
+              onPressed: _isSending ? null : _openHistorySheet,
+              icon: const Icon(Icons.history_rounded),
+            ),
           IconButton(
             tooltip: 'Cuộc trò chuyện mới',
             onPressed: _isSending

@@ -12,6 +12,7 @@ class CheckoutApi {
     required String addressId,
     required String paymentMethod,
     Map<String, String>? shopShippingServices,
+    List<String>? cartItemIds,
   }) async {
     final response = await _apiClient.post<ShippingPreviewResponse>(
       '/orders/preview-shipping',
@@ -20,6 +21,8 @@ class CheckoutApi {
         'paymentMethod': paymentMethod,
         if (shopShippingServices != null && shopShippingServices.isNotEmpty)
           'shopShippingServices': shopShippingServices,
+        if (cartItemIds != null && cartItemIds.isNotEmpty)
+          'cartItemIds': cartItemIds,
       },
       parser: (raw) => ShippingPreviewResponse.fromJson(
         (raw as Map<String, dynamic>?) ?? <String, dynamic>{},
@@ -34,6 +37,7 @@ class CheckoutApi {
     String? buyerNote,
     String? voucherCode,
     Map<String, String>? shopShippingServices,
+    List<String>? cartItemIds,
   }) async {
     final response = await _apiClient.post<CheckoutResponseModel>(
       '/orders/checkout',
@@ -46,6 +50,8 @@ class CheckoutApi {
           'voucherCode': voucherCode.trim().toUpperCase(),
         if (shopShippingServices != null && shopShippingServices.isNotEmpty)
           'shopShippingServices': shopShippingServices,
+        if (cartItemIds != null && cartItemIds.isNotEmpty)
+          'cartItemIds': cartItemIds,
       },
       parser: (raw) => CheckoutResponseModel.fromJson(
         (raw as Map<String, dynamic>?) ?? <String, dynamic>{},

@@ -4,19 +4,26 @@ import '../features/account/presentation/account_screen.dart';
 import '../features/account/presentation/address_book_screen.dart';
 import '../features/account/presentation/edit_profile_screen.dart';
 import '../features/assistant/presentation/assistant_screen.dart';
+import '../features/auth/presentation/change_password_screen.dart';
+import '../features/auth/presentation/forgot_password_screen.dart';
 import '../features/auth/presentation/login_screen.dart';
 import '../features/auth/presentation/register_screen.dart';
 import '../features/auth/presentation/verify_email_screen.dart';
 import '../features/cart/presentation/cart_screen.dart';
 import '../features/catalog/presentation/catalog_screen.dart';
 import '../features/catalog/presentation/product_detail_screen.dart';
+import '../features/chat/data/chat_models.dart';
+import '../features/chat/presentation/chat_list_screen.dart';
+import '../features/chat/presentation/chat_room_screen.dart';
 import '../features/checkout/data/checkout_models.dart';
 import '../features/checkout/presentation/checkout_screen.dart';
 import '../features/checkout/presentation/payos_payment_screen.dart';
 import '../features/home/presentation/home_screen.dart';
 import '../features/notifications/presentation/notifications_screen.dart';
+import '../features/ocop_map/presentation/ocop_map_screen.dart';
 import '../features/orders/presentation/order_detail_screen.dart';
 import '../features/orders/presentation/orders_screen.dart';
+import '../features/reviews/presentation/my_reviews_screen.dart';
 import '../features/shop/presentation/favorites_screen.dart';
 import '../features/shop/presentation/shop_storefront_screen.dart';
 import '../features/traceability/presentation/batch_traceability_result_screen.dart';
@@ -92,6 +99,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         },
       ),
       GoRoute(
+        path: '/forgot-password',
+        builder: (context, state) => const ForgotPasswordScreen(),
+      ),
+      GoRoute(
+        path: '/security/password',
+        builder: (context, state) => const ChangePasswordScreen(),
+      ),
+      GoRoute(
         path: '/products/:id',
         builder: (context, state) {
           final productId = state.pathParameters['id'] ?? '';
@@ -130,7 +145,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/checkout',
-        builder: (context, state) => const CheckoutScreen(),
+        builder: (context, state) {
+          final args = state.extra is CheckoutRouteArgs
+              ? state.extra as CheckoutRouteArgs
+              : null;
+          return CheckoutScreen(cartItemIds: args?.cartItemIds);
+        },
       ),
       GoRoute(
         path: '/checkout/payos',
@@ -165,6 +185,31 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/notifications',
         builder: (context, state) => const NotificationsScreen(),
+      ),
+      GoRoute(
+        path: '/reviews',
+        builder: (context, state) {
+          final tab = state.uri.queryParameters['tab'];
+          return MyReviewsScreen(initialTabIndex: tab == 'mine' ? 1 : 0);
+        },
+      ),
+      GoRoute(
+        path: '/chats',
+        builder: (context, state) => const ChatListScreen(),
+      ),
+      GoRoute(
+        path: '/chats/:id',
+        builder: (context, state) {
+          final conversationId = state.pathParameters['id'] ?? '';
+          final args = state.extra is ChatRoomRouteArgs
+              ? state.extra as ChatRoomRouteArgs
+              : null;
+          return ChatRoomScreen(conversationId: conversationId, args: args);
+        },
+      ),
+      GoRoute(
+        path: '/ocop-map',
+        builder: (context, state) => const OcopMapScreen(),
       ),
     ],
   );

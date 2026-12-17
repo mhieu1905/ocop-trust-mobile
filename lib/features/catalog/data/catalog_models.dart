@@ -300,6 +300,7 @@ class CatalogProductQuery {
     this.categoryId,
     this.ocopStar,
     this.originProvince,
+    this.provinceCode,
     this.minPrice,
     this.maxPrice,
     this.sortBy = CatalogSortBy.newest,
@@ -311,6 +312,7 @@ class CatalogProductQuery {
   final String? categoryId;
   final int? ocopStar;
   final String? originProvince;
+  final String? provinceCode;
   final num? minPrice;
   final num? maxPrice;
   final CatalogSortBy sortBy;
@@ -320,6 +322,7 @@ class CatalogProductQuery {
       categoryId != null ||
       ocopStar != null ||
       (originProvince != null && originProvince!.trim().isNotEmpty) ||
+      (provinceCode != null && provinceCode!.trim().isNotEmpty) ||
       minPrice != null ||
       maxPrice != null ||
       sortBy != CatalogSortBy.newest;
@@ -335,6 +338,8 @@ class CatalogProductQuery {
     bool clearOcopStar = false,
     String? originProvince,
     bool clearOriginProvince = false,
+    String? provinceCode,
+    bool clearProvinceCode = false,
     num? minPrice,
     bool clearMinPrice = false,
     num? maxPrice,
@@ -350,6 +355,8 @@ class CatalogProductQuery {
       originProvince: clearOriginProvince
           ? null
           : (originProvince ?? this.originProvince),
+      provinceCode:
+          clearProvinceCode ? null : (provinceCode ?? this.provinceCode),
       minPrice: clearMinPrice ? null : (minPrice ?? this.minPrice),
       maxPrice: clearMaxPrice ? null : (maxPrice ?? this.maxPrice),
       sortBy: sortBy ?? this.sortBy,
@@ -367,9 +374,59 @@ class CatalogProductQuery {
       if (ocopStar != null) 'ocopStar': ocopStar,
       if (originProvince != null && originProvince!.trim().isNotEmpty)
         'originProvince': originProvince!.trim(),
+      if (provinceCode != null && provinceCode!.trim().isNotEmpty)
+        'provinceCode': provinceCode!.trim().toUpperCase(),
       if (minPrice != null) 'minPrice': minPrice,
       if (maxPrice != null) 'maxPrice': maxPrice,
     };
+  }
+}
+
+/// Smart product recommendation list matching `ProductRecommendationListResponseDto`.
+class ProductRecommendationListModel {
+  const ProductRecommendationListModel({
+    required this.strategy,
+    required this.items,
+    this.seedCount,
+  });
+
+  final String strategy;
+  final int? seedCount;
+  final List<ProductModel> items;
+
+  String get strategyBadgeLabel {
+    switch (strategy) {
+      case 'PGVECTOR_SEMANTIC':
+        return 'Gợi ý ngữ nghĩa AI';
+      case 'PERSONALIZED_PGVECTOR':
+        return 'Cá nhân hóa AI';
+      case 'PERSONALIZED_CATEGORY':
+        return 'Theo sở thích của bạn';
+      case 'CO_PURCHASE':
+      case 'HYBRID_CO_PURCHASE':
+        return 'Thường mua cùng nhau';
+      case 'SHOP_SIMILAR_FALLBACK':
+        return 'Cùng gian hàng & tương tự';
+      case 'CATEGORY_ORIGIN_FALLBACK':
+        return 'Cùng danh mục & vùng miền';
+      case 'TRENDING_FALLBACK':
+      default:
+        return 'Đặc sản nổi bật';
+    }
+  }
+
+  factory ProductRecommendationListModel.fromJson(Map<String, dynamic> json) {
+    final rawItems = json['items'];
+    return ProductRecommendationListModel(
+      strategy: json['strategy']?.toString() ?? 'TRENDING_FALLBACK',
+      seedCount: (json['seedCount'] as num?)?.toInt(),
+      items: rawItems is List
+          ? rawItems
+              .whereType<Map<String, dynamic>>()
+              .map(ProductModel.fromJson)
+              .toList()
+          : const <ProductModel>[],
+    );
   }
 }
 

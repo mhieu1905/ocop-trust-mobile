@@ -21,7 +21,9 @@ import '../data/voucher_models.dart';
 /// `POST /orders/preview-shipping`, `GET /vouchers/available`,
 /// `POST /vouchers/preview`, and `POST /orders/checkout`.
 class CheckoutScreen extends ConsumerStatefulWidget {
-  const CheckoutScreen({super.key});
+  const CheckoutScreen({super.key, this.cartItemIds});
+
+  final List<String>? cartItemIds;
 
   @override
   ConsumerState<CheckoutScreen> createState() => _CheckoutScreenState();
@@ -50,6 +52,22 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     super.dispose();
   }
 
+  List<String>? get _effectiveCartItemIds {
+    final ids = widget.cartItemIds;
+    if (ids == null || ids.isEmpty) {
+      return null;
+    }
+    return ids;
+  }
+
+  CartModel _resolveActiveCart(CartModel fullCart) {
+    final ids = _effectiveCartItemIds;
+    if (ids == null) {
+      return fullCart;
+    }
+    return fullCart.subsetByItemIds(ids.toSet());
+  }
+
   Future<void> _loadShippingPreview(
     String addressId, {
     CartModel? currentCart,
@@ -65,6 +83,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             shopShippingServices: _shopShippingServices.isEmpty
                 ? null
                 : Map<String, String>.from(_shopShippingServices),
+            cartItemIds: _effectiveCartItemIds,
           );
       if (!mounted) {
         return;
@@ -238,6 +257,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             shopShippingServices: _shopShippingServices.isEmpty
                 ? null
                 : Map<String, String>.from(_shopShippingServices),
+            cartItemIds: _effectiveCartItemIds,
           );
 
       ref.invalidate(cartControllerProvider);
@@ -329,12 +349,13 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
               : 'Không thể tải thông tin giỏ hàng.',
           onRetry: () => ref.read(cartControllerProvider.notifier).refresh(),
         ),
-        data: (cart) {
+        data: (fullCart) {
+          final cart = _resolveActiveCart(fullCart);
           if (cart.isEmpty) {
             return EmptyStateView(
               icon: Icons.shopping_bag_outlined,
-              title: 'Giỏ hàng đang trống',
-              subtitle: 'Vui lòng thêm sản phẩm trước khi tiến hành thanh toán.',
+              title: 'Không có sản phẩm để thanh toán',
+              subtitle: 'Vui lòng chọn ít nhất một sản phẩm từ giỏ hàng để tiếp tục.',
               actionLabel: 'Khám phá nông sản',
               onAction: () => context.go('/catalog'),
             );

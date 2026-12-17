@@ -79,6 +79,62 @@ class AuthApi {
     return response.data;
   }
 
+  Future<String> forgotPassword({required String email}) async {
+    final response = await _apiClient.post<String>(
+      '/auth/forgot-password',
+      data: <String, dynamic>{'email': email.trim()},
+      parser: (raw) {
+        if (raw is Map<String, dynamic> && raw['message'] != null) {
+          return raw['message'].toString();
+        }
+        return 'Nếu email tồn tại trong hệ thống, mã OTP đặt lại mật khẩu đã được gửi.';
+      },
+    );
+    return response.data;
+  }
+
+  Future<String> resetPassword({
+    required String email,
+    required String otp,
+    required String newPassword,
+  }) async {
+    final response = await _apiClient.post<String>(
+      '/auth/reset-password',
+      data: <String, dynamic>{
+        'email': email.trim(),
+        'otp': otp.trim(),
+        'newPassword': newPassword,
+      },
+      parser: (raw) {
+        if (raw is Map<String, dynamic> && raw['message'] != null) {
+          return raw['message'].toString();
+        }
+        return 'Đặt lại mật khẩu thành công. Vui lòng đăng nhập lại.';
+      },
+    );
+    return response.data;
+  }
+
+  Future<String> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    final response = await _apiClient.patch<String>(
+      '/auth/change-password',
+      data: <String, dynamic>{
+        'currentPassword': currentPassword,
+        'newPassword': newPassword,
+      },
+      parser: (raw) {
+        if (raw is Map<String, dynamic> && raw['message'] != null) {
+          return raw['message'].toString();
+        }
+        return 'Đổi mật khẩu thành công. Vui lòng đăng nhập lại.';
+      },
+    );
+    return response.data;
+  }
+
   Future<AuthUser> getMe() async {
     final response = await _apiClient.get<AuthUser>(
       '/auth/me',

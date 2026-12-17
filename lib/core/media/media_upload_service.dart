@@ -9,7 +9,8 @@ import '../network/api_exception.dart';
 enum MediaPurpose {
   avatar('AVATAR'),
   review('REVIEW'),
-  returnEvidence('RETURN_EVIDENCE');
+  returnEvidence('RETURN_EVIDENCE'),
+  chat('CHAT');
 
   const MediaPurpose(this.apiValue);
 

@@ -12,6 +12,7 @@ import '../../../core/utils/formatters.dart';
 import '../../../shared/widgets/ocop_star_badge.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../../shared/widgets/surface_card.dart';
+import '../../chat/presentation/chat_navigation_helper.dart';
 import '../data/order_models.dart';
 import '../data/orders_api.dart';
 
@@ -1012,6 +1013,19 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
           appBar: AppBar(
             title: Text('Đơn ${order.orderNo}'),
             actions: [
+              if (order.shopId.isNotEmpty)
+                IconButton(
+                  tooltip: 'Nhắn tin với HTX',
+                  onPressed: () => openShopChat(
+                    context: context,
+                    ref: ref,
+                    shopId: order.shopId,
+                    shopName: order.shopName,
+                    contextOrderId: order.id,
+                    contextOrderNo: order.orderNo,
+                  ),
+                  icon: const Icon(Icons.chat_bubble_outline_rounded),
+                ),
               if (order.canDownloadInvoice)
                 IconButton(
                   tooltip: 'Tải hóa đơn PDF A4',

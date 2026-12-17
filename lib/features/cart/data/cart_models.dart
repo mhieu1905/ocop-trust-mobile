@@ -106,6 +106,66 @@ class CartModel {
 
   bool get isEmpty => shopGroups.isEmpty || totalQuantity == 0;
 
+  /// All cart item UUIDs currently present across every shop group.
+  Set<String> get allItemIds => <String>{
+        for (final group in shopGroups)
+          for (final item in group.items) item.id,
+      };
+
+  /// Finds the cart item matching [productVariantId], if present.
+  CartItemModel? findItemByVariantId(String productVariantId) {
+    for (final group in shopGroups) {
+      for (final item in group.items) {
+        if (item.productVariantId == productVariantId) {
+          return item;
+        }
+      }
+    }
+    return null;
+  }
+
+  /// Returns a derived [CartModel] containing only items in [selectedIds].
+  CartModel subsetByItemIds(Set<String> selectedIds) {
+    if (selectedIds.isEmpty) {
+      return CartModel.empty;
+    }
+    final filteredGroups = <ShopCartGroupModel>[];
+    var totalItemsCount = 0;
+    var totalQtyCount = 0;
+    num totalSum = 0;
+
+    for (final group in shopGroups) {
+      final matchedItems =
+          group.items.where((item) => selectedIds.contains(item.id)).toList();
+      if (matchedItems.isEmpty) {
+        continue;
+      }
+      num groupSum = 0;
+      for (final item in matchedItems) {
+        groupSum += item.totalPrice;
+        totalQtyCount += item.quantity;
+      }
+      totalItemsCount += matchedItems.length;
+      totalSum += groupSum;
+      filteredGroups.add(
+        ShopCartGroupModel(
+          shopId: group.shopId,
+          shopName: group.shopName,
+          items: matchedItems,
+          shopTotal: groupSum,
+        ),
+      );
+    }
+
+    return CartModel(
+      id: id,
+      totalItems: totalItemsCount,
+      totalQuantity: totalQtyCount,
+      totalAmount: totalSum,
+      shopGroups: filteredGroups,
+    );
+  }
+
   factory CartModel.fromJson(Map<String, dynamic> json) {
     final rawGroups = json['shopGroups'];
     return CartModel(

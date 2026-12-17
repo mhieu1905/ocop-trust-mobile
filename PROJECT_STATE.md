@@ -12,8 +12,8 @@
 | Design System (`AppColors`, `AppTheme`) | ✅ Done | Đồng bộ 100% với `ocop-trust-web`: `#15803D`, `#D97706`, `#F8FAFC`, `Inter` + nâng cấp Organic Biophilic UI/UX (rounded 18–22px, soft shadows, floating SnackBar, BottomSheet, Dialog, TabBar themes) |
 | Secure Token Storage (`TokenStorage`) | ✅ Done | Lưu `accessToken` & `refreshToken` bằng `FlutterSecureStorage` (Keystore/Keychain) |
 | HTTP Client (`ApiClient` + `AuthInterceptor` + `ApiEnvelope` + Binary Stream) | ✅ Done | Mặc định trỏ về `https://api.ocop-trust.online/api` (override qua `--dart-define=API_BASE_URL`), single-flight `POST /auth/refresh` khi gặp `401` (Token Rotation), bóc envelope `{ statusCode, message, data, pagination }`, hỗ trợ tải chứng từ PDF an toàn (`downloadBinary` + chống Path Traversal + kiểm tra magic bytes `%PDF-`) |
-| Upload Media Presigned URL (`MediaUploadService`) | ✅ Done | Luồng 3 bước `POST /media/presign` → PUT trực tiếp lên S3/MinIO → `POST /media/:id/confirm` (`AVATAR`, `REVIEW`, `RETURN_EVIDENCE`) |
-| Điều hướng (`GoRouter` + Bottom Navigation Shell) | ✅ Done | 5 tab chính với `HapticFeedback`, pill indicator mượt, nút Quét QR trung tâm nổi bật + đầy đủ routes `/login`, `/register`, `/verify-email`, `/products/:id`, `/shops/:id`, `/favorites`, `/traceability/:hash`, `/traceability/batch/:hash`, `/checkout`, `/checkout/payos`, `/orders`, `/orders/:id`, `/assistant`, `/addresses`, `/profile/edit`, `/notifications` |
+| Upload Media Presigned URL (`MediaUploadService`) | ✅ Done | Luồng 3 bước `POST /media/presign` → PUT trực tiếp lên S3/MinIO → `POST /media/:id/confirm` (`AVATAR`, `REVIEW`, `RETURN_EVIDENCE`, `CHAT`) |
+| Điều hướng (`GoRouter` + Bottom Navigation Shell) | ✅ Done | 5 tab chính với `HapticFeedback`, pill indicator mượt, nút Quét QR trung tâm nổi bật + đầy đủ routes `/login`, `/register`, `/verify-email`, `/forgot-password`, `/security/password`, `/products/:id`, `/shops/:id`, `/favorites`, `/traceability/:hash`, `/traceability/batch/:hash`, `/checkout`, `/checkout/payos`, `/orders`, `/orders/:id`, `/reviews`, `/chats`, `/chats/:id`, `/ocop-map`, `/assistant`, `/addresses`, `/profile/edit`, `/notifications` |
 | Shared UI & Formatters (`formatVnd`, `formatDate`, `maskBankAccount`, `formatFileSize`, `OcopStarBadge`, `StateViews`, `SurfaceCard`, `ShimmerSkeleton`) | ✅ Done | Chuẩn tiền tệ `195.000đ`, ngày `dd/MM/yyyy`, che số tài khoản PII `****6789`, shimmer skeleton loading thuần Flutter |
 | CI/CD Phát Hành OTA Android APK (`GitHub Actions` + `Firebase App Distribution`) | ✅ Done | Cấu hình ký Release cố định trong `android/app/build.gradle.kts`, tự tăng `versionCode` theo `github.run_number` và đẩy thẳng lên **Firebase App Tester** qua `.github/workflows/android-firebase-distribution.yml` (kèm hướng dẫn tại `docs/deployment/android-firebase-distribution.md`) |
 
@@ -23,7 +23,7 @@
 
 | # | Màn hình / Tính năng | Route | API Backend chính | Trạng thái |
 | :-: | :--- | :--- | :--- | :---: |
-| 1 | Đăng Nhập, Đăng Ký & Xác Thực OTP | `/login`, `/register`, `/verify-email` | `POST /auth/login`, `POST /auth/register`, `POST /auth/verify-email`, `POST /auth/resend-verification-otp`, `POST /auth/refresh`, `POST /auth/logout`, `GET /auth/me` | ✅ Done (Đợt 1) |
+| 1 | Đăng Nhập, Đăng Ký, Xác Thực OTP, Quên & Đổi Mật Khẩu | `/login`, `/register`, `/verify-email`, `/forgot-password`, `/security/password` | `POST /auth/login`, `POST /auth/register`, `POST /auth/verify-email`, `POST /auth/resend-verification-otp`, `POST /auth/forgot-password`, `POST /auth/reset-password`, `PATCH /auth/change-password`, `POST /auth/refresh`, `POST /auth/logout`, `GET /auth/me` | ✅ Done (Đợt 1 + Đợt 6) |
 | 2 | Trang Chủ OCOP-Trust | `/` | `GET /categories`, `GET /products` | ✅ Done (Đợt 1) |
 | 3 | Danh Mục & Tìm Kiếm Nông Sản | `/catalog` | `GET /categories`, `GET /products` | ✅ Done (Đợt 1) |
 | 4 | Chi Tiết Sản Phẩm, Biến Thể, Thẻ HTX & Đánh Giá | `/products/:id` | `GET /products/:id`, `GET /products/:id/reviews`, `POST /cart/items`, `POST/DELETE /me/wishlist/:productId`, `POST/DELETE /me/following-shops/:shopId` | ✅ Done (Đợt 1 + Đợt 4) |
@@ -35,6 +35,9 @@
 | 10 | Tài Khoản, Hồ Sơ, Sổ Địa Chỉ & Cảnh Báo Thông Báo (`BATCH_RECALLED`) | `/account`, `/profile/edit`, `/addresses`, `/notifications` | `GET/PATCH /me`, `/me/addresses/*`, `/me/notifications/*`, `GET /notifications/stream` (SSE), `/media/*` | ✅ Done (Đợt 3 + Đợt 4) |
 | 11 | Gian Hàng Công Khai Hợp Tác Xã OCOP (`Public Shop Storefront`) | `/shops/:id` | `GET /shops/:id`, `GET /shops/:id/products`, `POST/DELETE /me/following-shops/:shopId` | ✅ Done (Đợt 4) |
 | 12 | Danh Sách Sản Phẩm Yêu Thích & Gian Hàng Theo Dõi | `/favorites` | `GET /me/wishlist`, `POST /me/wishlist/check`, `POST/DELETE /me/wishlist/:productId`, `GET /me/following-shops`, `POST /me/following-shops/check`, `POST/DELETE /me/following-shops/:shopId` | ✅ Done (Đợt 4) |
+| 13 | Gợi Ý Thông Minh (`pgvector`), Lịch Sử AI & Đánh Giá Của Tôi | `/`, `/products/:id`, `/assistant`, `/reviews` | `GET /recommendations/for-you`, `/recommendations/products/:id/similar`, `/recommendations/products/:id/bought-together`, `GET/DELETE /chatbot/sessions*`, `GET /me/reviews/pending`, `GET /me/reviews`, `PATCH /reviews/:id` | ✅ Done (Đợt 7) |
+| 14 | Nhắn Tin Trực Tiếp Buyer ↔ Seller (Chat 1-1) | `/chats`, `/chats/:id` | `POST/GET /conversations`, `GET /conversations/unread-count`, `GET/POST /conversations/:id/messages` (polling `?after=`), `PATCH /conversations/:id/read`, `MediaPurpose.CHAT` | ✅ Done (Đợt 8) |
+| 15 | Bản Đồ Nông Sản OCOP Việt Nam 34 Tỉnh/Thành Tương Tác | `/ocop-map` | `GET /ocop-map/summary`, `GET /products?provinceCode=...` | ✅ Done (Đợt 9) |
 
 ---
 
@@ -55,3 +58,27 @@
 - **Thẻ Sản Phẩm (`ProductCard`) & Trang Chủ (`HomeScreen`):** Ảnh 1:1 gọn gàng, loại bỏ khoảng trắng chết (`mainAxisExtent: 262`), badge `OCOP X★` nhỏ gọn, nút giỏ hàng tròn mờ trên ảnh, header gradient pastel kèm lời chào theo khung giờ.
 - **Chi Tiết Sản Phẩm (`ProductDetailScreen`) & Giỏ Hàng (`CartScreen`):** Dải 4 cam kết OCOP Việt Nam, giá đỏ đậm nổi bật, nút CTA vàng đồng ấm (`Thêm vào giỏ` / `Thanh toán`).
 - **Địa Chỉ Giao Hàng Chuẩn Địa Giới 2 Cấp (`LocationApi` + `AddressFormSheet`):** Loại bỏ `AlertDialog` gõ tay chật chội tại Thanh toán và Sổ địa chỉ; thay bằng BottomSheet rộng toàn chiều ngang với chọn tìm kiếm `Tỉnh / Thành phố` → `Phường / Xã` đấu nối trực tiếp `GET /locations/provinces` và `GET /locations/wards`.
+
+---
+
+## 5. Bảo Mật Tài Khoản & Chọn Món Thanh Toán / Mua Ngay (Đợt 6)
+
+- **Quên mật khẩu OTP 6 số (`ForgotPasswordScreen`, `/forgot-password`):** Luồng 2 bước gửi OTP (`POST /auth/forgot-password`, đếm ngược 60s gửi lại mã) và đặt lại mật khẩu mới (`POST /auth/reset-password`), gắn link **"Quên mật khẩu?"** trực tiếp trên `LoginScreen`.
+- **Bảo mật & Đổi mật khẩu (`ChangePasswordScreen`, `/security/password`):** Đấu nối `PATCH /auth/change-password` từ `AccountScreen`, tự động xóa token cục bộ và đưa về màn hình đăng nhập sau khi Backend thu hồi toàn bộ phiên cũ.
+- **Chọn món thanh toán trong Giỏ hàng (`CartScreen` + `CheckoutScreen`):** Bổ sung checkbox chọn từng sản phẩm, từng gian hàng và **"Tất cả"**, tính tạm tính theo tập món đã chọn và truyền `cartItemIds` sang `POST /orders/preview-shipping` & `POST /orders/checkout`.
+- **Luồng "Mua ngay" (`ProductDetailScreen`):** Bổ sung nút **"Mua ngay"** song song với **"Thêm giỏ"**; tự động thêm biến thể đã chọn vào giỏ và điều hướng thẳng `/checkout` với đúng `cartItemIds` của món vừa chọn mà không ảnh hưởng các món khác trong giỏ.
+
+---
+
+## 6. AI Gợi Ý `pgvector`, Nhắn Tin Buyer ↔ Seller & Bản Đồ OCOP 34 Tỉnh/Thành (Đợt 7 – Đợt 9)
+
+- **Đợt 7 — Gợi ý thông minh, Lịch sử AI & Đánh giá:**
+  - Kệ gợi ý dùng lại `ProductRecommendationShelf` trên `HomeScreen` (*Gợi ý dành riêng cho bạn*) và `ProductDetailScreen` (*Thường được mua cùng nhau*, *Sản phẩm OCOP tương tự*) kèm badge minh bạch chiến lược `pgvector`/co-purchase.
+  - Bổ sung BottomSheet lịch sử phiên chat trên `AssistantScreen` (`GET /chatbot/sessions`, `GET /chatbot/sessions/:id/messages`, `DELETE /chatbot/sessions/:id`).
+  - Tạo trung tâm đánh giá `MyReviewsScreen` (`/reviews`) gồm 2 tab **Chờ đánh giá** & **Đã đánh giá**, hỗ trợ tạo đánh giá kèm ảnh Presigned URL và chỉnh sửa đánh giá trong hạn 30 ngày (`PATCH /reviews/:id`).
+- **Đợt 8 — Nhắn tin trực tiếp Buyer ↔ Seller (`/chats`, `/chats/:id`):**
+  - Đấu nối trọn bộ 6 API `/conversations/*` với REST polling `?after=<ISO>` mỗi 5 giây, đếm tin chưa đọc, tải ảnh `MediaPurpose.CHAT`, gửi & nhấn mở thẻ ngữ cảnh Sản phẩm / Đơn hàng ngay trong bong bóng chat.
+  - Gắn nút **"Nhắn tin"** từ `ProductDetailScreen`, `ShopStorefrontScreen`, `OrderDetailScreen` và hộp thư có badge chưa đọc tại `AccountScreen`.
+- **Đợt 9 — Bản đồ Nông sản OCOP 34 Tỉnh/Thành (`/ocop-map`):**
+  - Chuyển bộ đường biên GIS chính thức 34 tỉnh/TP + Quần đảo Hoàng Sa (Đà Nẵng) & Trường Sa (Khánh Hòa) sang thuần Flutter `CustomPainter` + `InteractiveViewer` (0 dependency bản đồ ngoài, hỗ trợ phóng to/kéo và hit-test chạm chính xác từng tỉnh).
+  - Lọc theo 3 miền và hạng sao (3★–5★), chạm tỉnh mở BottomSheet xem thống kê sao, HTX tiêu biểu, đặc sản thực tế và nút chuyển thẳng sang `CatalogScreen` lọc sẵn `provinceCode`; gắn banner khám phá trên `HomeScreen`.

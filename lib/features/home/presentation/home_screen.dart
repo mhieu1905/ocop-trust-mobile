@@ -11,6 +11,7 @@ import '../../cart/presentation/cart_controller.dart';
 import '../../catalog/data/catalog_models.dart';
 import '../../catalog/presentation/catalog_providers.dart';
 import '../../catalog/presentation/widgets/product_card.dart';
+import '../../catalog/presentation/widgets/product_recommendation_shelf.dart';
 import '../../notifications/data/notification_api.dart';
 
 /// Organic Biophilic Consumer Home screen connected to `GET /categories`,
@@ -27,10 +28,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   Future<void> _refreshAll() async {
     ref.invalidate(categoriesProvider);
+    ref.invalidate(forYouRecommendationsProvider);
     ref.invalidate(featuredProductsProvider);
     ref.invalidate(newestProductsProvider);
     await Future.wait([
       ref.read(categoriesProvider.future),
+      ref.read(forYouRecommendationsProvider.future),
       ref.read(featuredProductsProvider.future),
       ref.read(newestProductsProvider.future),
     ]);
@@ -101,6 +104,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final categoriesAsync = ref.watch(categoriesProvider);
+    final forYouAsync = ref.watch(forYouRecommendationsProvider);
     final featuredAsync = ref.watch(featuredProductsProvider);
     final newestAsync = ref.watch(newestProductsProvider);
     final authState = ref.watch(authControllerProvider);
@@ -137,6 +141,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     onAi: () => context.push('/assistant'),
                     onFiveStar: () => _openCatalogWithStar(5),
                     onCatalog: () => context.go('/catalog'),
+                  ),
+                  const SizedBox(height: 16),
+                  _OcopMapBannerCard(
+                    onTap: () => context.push('/ocop-map'),
                   ),
                   const SizedBox(height: 22),
                   AppSectionHeader(
@@ -191,6 +199,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         ),
                       );
                     },
+                  ),
+                  const SizedBox(height: 24),
+                  ProductRecommendationShelf(
+                    title: 'Gợi ý dành riêng cho bạn',
+                    subtitle: 'Cá nhân hóa từ đặc sản bạn yêu thích',
+                    asyncData: forYouAsync,
+                    onQuickAdd: _quickAddToCart,
                   ),
                   const SizedBox(height: 24),
                   AppSectionHeader(
@@ -1158,6 +1173,79 @@ class _InlineEmptyText extends StatelessWidget {
         message,
         textAlign: TextAlign.center,
         style: const TextStyle(color: AppColors.textSecondary),
+      ),
+    );
+  }
+}
+
+class _OcopMapBannerCard extends StatelessWidget {
+  const _OcopMapBannerCard({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(20),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            colors: [AppColors.brandPrimaryDeep, AppColors.brandPrimary],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.16),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: const Icon(
+                Icons.map_outlined,
+                color: Colors.white,
+                size: 26,
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Bản đồ Nông sản OCOP 34 Tỉnh/Thành',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    'Khám phá đặc sản 3★–5★ & Hợp tác xã theo từng vùng miền Việt Nam',
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.88),
+                      fontSize: 12,
+                      height: 1.35,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            const Icon(
+              Icons.arrow_forward_ios_rounded,
+              color: Colors.white,
+              size: 16,
+            ),
+          ],
+        ),
       ),
     );
   }

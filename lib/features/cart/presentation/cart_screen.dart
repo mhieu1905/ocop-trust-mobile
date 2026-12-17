@@ -10,6 +10,7 @@ import '../../../shared/widgets/shimmer_skeleton.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../../shared/widgets/surface_card.dart';
 import '../../auth/presentation/auth_controller.dart';
+import '../../checkout/data/checkout_models.dart';
 import '../data/cart_models.dart';
 import 'cart_controller.dart';
 
@@ -23,7 +24,45 @@ class CartScreen extends ConsumerStatefulWidget {
 
 class _CartScreenState extends ConsumerState<CartScreen> {
   final Set<String> _busyItemIds = <String>{};
+  final Set<String> _deselectedItemIds = <String>{};
   bool _isClearing = false;
+
+  void _toggleItemSelection(String itemId, bool selected) {
+    HapticFeedback.selectionClick();
+    setState(() {
+      if (selected) {
+        _deselectedItemIds.remove(itemId);
+      } else {
+        _deselectedItemIds.add(itemId);
+      }
+    });
+  }
+
+  void _toggleShopSelection(ShopCartGroupModel group, bool selected) {
+    HapticFeedback.selectionClick();
+    setState(() {
+      for (final item in group.items) {
+        if (selected) {
+          _deselectedItemIds.remove(item.id);
+        } else {
+          _deselectedItemIds.add(item.id);
+        }
+      }
+    });
+  }
+
+  void _toggleAllSelection(CartModel cart, bool selected) {
+    HapticFeedback.selectionClick();
+    setState(() {
+      if (selected) {
+        _deselectedItemIds.clear();
+      } else {
+        _deselectedItemIds
+          ..clear()
+          ..addAll(cart.allItemIds);
+      }
+    });
+  }
 
   Future<void> _updateQuantity(CartItemModel item, int nextQty) async {
     if (nextQty < 1 || nextQty > item.stock) {
@@ -178,6 +217,12 @@ class _CartScreenState extends ConsumerState<CartScreen> {
             );
           }
 
+          final allIds = cart.allItemIds;
+          final selectedIds = allIds.difference(_deselectedItemIds);
+          final selectedCart = cart.subsetByItemIds(selectedIds);
+          final isAllSelected =
+              allIds.isNotEmpty && selectedIds.length == allIds.length;
+
           return Column(
             children: [
               Expanded(
@@ -194,6 +239,10 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                       return _ShopCartGroupCard(
                         group: group,
                         busyItemIds: _busyItemIds,
+                        selectedItemIds: selectedIds,
+                        onToggleShop: (selected) =>
+                            _toggleShopSelection(group, selected),
+                        onToggleItem: _toggleItemSelection,
                         onUpdateQuantity: _updateQuantity,
                         onRemoveItem: _removeItem,
                       );
@@ -218,26 +267,56 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                 child: SafeArea(
                   top: false,
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                    padding: const EdgeInsets.fromLTRB(10, 10, 16, 12),
                     child: Row(
                       children: [
+                        InkWell(
+                          borderRadius: BorderRadius.circular(10),
+                          onTap: () =>
+                              _toggleAllSelection(cart, !isAllSelected),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Checkbox(
+                                value: isAllSelected,
+                                activeColor: AppColors.brandPrimary,
+                                visualDensity: VisualDensity.compact,
+                                onChanged: (checked) => _toggleAllSelection(
+                                  cart,
+                                  checked ?? false,
+                                ),
+                              ),
+                              const Text(
+                                'Tất cả',
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.textPrimary,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                            ],
+                          ),
+                        ),
                         Expanded(
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                            crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
                               Text(
-                                'Tổng cộng (${cart.totalQuantity} sản phẩm)',
+                                'Đã chọn ${selectedCart.totalQuantity} SP',
                                 style: const TextStyle(
-                                  fontSize: 12,
+                                  fontSize: 11.5,
                                   color: AppColors.textSecondary,
                                 ),
                               ),
-                              const SizedBox(height: 2),
+                              const SizedBox(height: 1),
                               Text(
-                                AppFormatters.formatVnd(cart.totalAmount),
+                                AppFormatters.formatVnd(
+                                  selectedCart.totalAmount,
+                                ),
                                 style: const TextStyle(
-                                  fontSize: 18.5,
+                                  fontSize: 17,
                                   fontWeight: FontWeight.w800,
                                   letterSpacing: -0.3,
                                   color: AppColors.priceRed,
@@ -247,21 +326,26 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                           ),
                         ),
                         const SizedBox(width: 12),
-                        Expanded(
-                          child: ElevatedButton.icon(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.brandGoldCta,
-                              foregroundColor: AppColors.brandGoldCtaText,
-                            ),
-                            onPressed: () => context.push('/checkout'),
-                            icon: const Icon(
-                              Icons.arrow_forward_rounded,
-                              size: 18,
-                            ),
-                            label: const Text(
-                              'Thanh toán',
-                              style: TextStyle(fontWeight: FontWeight.w700),
-                            ),
+                        ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.brandGoldCta,
+                            foregroundColor: AppColors.brandGoldCtaText,
+                            disabledBackgroundColor: AppColors.borderSubtle,
+                            disabledForegroundColor: AppColors.textMuted,
+                            minimumSize: const Size(124, 46),
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                          ),
+                          onPressed: selectedIds.isEmpty
+                              ? null
+                              : () => context.push(
+                                    '/checkout',
+                                    extra: CheckoutRouteArgs(
+                                      cartItemIds: selectedIds.toList(),
+                                    ),
+                                  ),
+                          child: Text(
+                            'Mua (${selectedCart.totalQuantity})',
+                            style: const TextStyle(fontWeight: FontWeight.w700),
                           ),
                         ),
                       ],
@@ -281,17 +365,31 @@ class _ShopCartGroupCard extends StatelessWidget {
   const _ShopCartGroupCard({
     required this.group,
     required this.busyItemIds,
+    required this.selectedItemIds,
+    required this.onToggleShop,
+    required this.onToggleItem,
     required this.onUpdateQuantity,
     required this.onRemoveItem,
   });
 
   final ShopCartGroupModel group;
   final Set<String> busyItemIds;
+  final Set<String> selectedItemIds;
+  final ValueChanged<bool> onToggleShop;
+  final void Function(String itemId, bool selected) onToggleItem;
   final Future<void> Function(CartItemModel item, int nextQty) onUpdateQuantity;
   final Future<void> Function(CartItemModel item) onRemoveItem;
 
   @override
   Widget build(BuildContext context) {
+    final selectedCount =
+        group.items.where((item) => selectedItemIds.contains(item.id)).length;
+    final allInShopSelected =
+        group.items.isNotEmpty && selectedCount == group.items.length;
+    final selectedShopTotal = group.items
+        .where((item) => selectedItemIds.contains(item.id))
+        .fold<num>(0, (sum, item) => sum + item.totalPrice);
+
     return SurfaceCard(
       padding: const EdgeInsets.all(15),
       child: Column(
@@ -299,6 +397,17 @@ class _ShopCartGroupCard extends StatelessWidget {
         children: [
           Row(
             children: [
+              SizedBox(
+                width: 28,
+                height: 28,
+                child: Checkbox(
+                  value: allInShopSelected,
+                  activeColor: AppColors.brandPrimary,
+                  visualDensity: VisualDensity.compact,
+                  onChanged: (checked) => onToggleShop(checked ?? false),
+                ),
+              ),
+              const SizedBox(width: 6),
               Container(
                 padding: const EdgeInsets.all(7),
                 decoration: BoxDecoration(
@@ -322,7 +431,7 @@ class _ShopCartGroupCard extends StatelessWidget {
                 ),
               ),
               Text(
-                AppFormatters.formatVnd(group.shopTotal),
+                AppFormatters.formatVnd(selectedShopTotal),
                 style: const TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w700,
@@ -340,7 +449,10 @@ class _ShopCartGroupCard extends StatelessWidget {
               ),
             _CartItemRow(
               item: group.items[i],
+              isSelected: selectedItemIds.contains(group.items[i].id),
               isBusy: busyItemIds.contains(group.items[i].id),
+              onToggleSelected: (checked) =>
+                  onToggleItem(group.items[i].id, checked),
               onUpdateQuantity: onUpdateQuantity,
               onRemoveItem: onRemoveItem,
             ),
@@ -354,13 +466,17 @@ class _ShopCartGroupCard extends StatelessWidget {
 class _CartItemRow extends StatelessWidget {
   const _CartItemRow({
     required this.item,
+    required this.isSelected,
     required this.isBusy,
+    required this.onToggleSelected,
     required this.onUpdateQuantity,
     required this.onRemoveItem,
   });
 
   final CartItemModel item;
+  final bool isSelected;
   final bool isBusy;
+  final ValueChanged<bool> onToggleSelected;
   final Future<void> Function(CartItemModel item, int nextQty) onUpdateQuantity;
   final Future<void> Function(CartItemModel item) onRemoveItem;
 
@@ -369,6 +485,19 @@ class _CartItemRow extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 20, right: 4),
+          child: SizedBox(
+            width: 28,
+            height: 28,
+            child: Checkbox(
+              value: isSelected,
+              activeColor: AppColors.brandPrimary,
+              visualDensity: VisualDensity.compact,
+              onChanged: (checked) => onToggleSelected(checked ?? false),
+            ),
+          ),
+        ),
         ClipRRect(
           borderRadius: BorderRadius.circular(12),
           child: item.imageUrl != null && item.imageUrl!.isNotEmpty

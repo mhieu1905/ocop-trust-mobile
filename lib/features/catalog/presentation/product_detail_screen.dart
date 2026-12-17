@@ -14,9 +14,12 @@ import '../../../shared/widgets/surface_card.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../cart/data/cart_api.dart';
 import '../../cart/presentation/cart_controller.dart';
+import '../../chat/presentation/chat_navigation_helper.dart';
+import '../../checkout/data/checkout_models.dart';
 import '../../shop/data/shop_api.dart';
 import '../data/catalog_models.dart';
 import 'catalog_providers.dart';
+import 'widgets/product_recommendation_shelf.dart';
 
 /// Product detail screen wired to `GET /products/:id`,
 /// `GET /products/:id/reviews`, and `POST /cart/items`.
@@ -37,6 +40,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
   int? _reviewStarFilter;
   bool _reviewHasImagesOnly = false;
   bool _isAddingToCart = false;
+  bool _isBuyingNow = false;
 
   ProductVariantModel? _resolveSelectedVariant(ProductModel product) {
     if (product.variants.isEmpty) {
@@ -114,6 +118,65 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
     } finally {
       if (mounted) {
         setState(() => _isAddingToCart = false);
+      }
+    }
+  }
+
+  Future<void> _handleBuyNow(ProductVariantModel variant) async {
+    final authState = ref.read(authControllerProvider);
+    if (!authState.isAuthenticated) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Vui lòng đăng nhập để mua ngay nông sản OCOP.'),
+          ),
+        );
+        await context.push('/login');
+      }
+      return;
+    }
+
+    await HapticFeedback.mediumImpact();
+    setState(() => _isBuyingNow = true);
+    try {
+      final updatedCart = await ref.read(cartApiProvider).addItem(
+            productVariantId: variant.id,
+            quantity: _quantity,
+          );
+      ref.invalidate(cartControllerProvider);
+      if (!mounted) {
+        return;
+      }
+      final matchedItem = updatedCart.findItemByVariantId(variant.id);
+      await context.push(
+        '/checkout',
+        extra: matchedItem != null
+            ? CheckoutRouteArgs(cartItemIds: <String>[matchedItem.id])
+            : null,
+      );
+    } on ApiException catch (error) {
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(error.message),
+          backgroundColor: AppColors.statusDanger,
+        ),
+      );
+    } catch (_) {
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Không thể chuyển sang thanh toán. Vui lòng thử lại.'),
+          backgroundColor: AppColors.statusDanger,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isBuyingNow = false);
       }
     }
   }
@@ -617,6 +680,20 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                         onHasImagesChanged: (value) =>
                             setState(() => _reviewHasImagesOnly = value),
                       ),
+                      const SizedBox(height: 22),
+                      ProductRecommendationShelf(
+                        title: 'Thường được mua cùng nhau',
+                        asyncData: ref.watch(
+                          boughtTogetherProductsProvider(product.id),
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      ProductRecommendationShelf(
+                        title: 'Sản phẩm OCOP tương tự',
+                        asyncData: ref.watch(
+                          similarProductsProvider(product.id),
+                        ),
+                      ),
                     ]),
                   ),
                 ),
@@ -642,38 +719,59 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                   child: SafeArea(
                     top: false,
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                      padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
                       child: Row(
                         children: [
-                          Expanded(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text(
-                                  'Tạm tính',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: AppColors.textSecondary,
-                                  ),
+                          SizedBox(
+                            height: 48,
+                            child: OutlinedButton(
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: AppColors.brandPrimary,
+                                side: const BorderSide(
+                                  color: AppColors.brandPrimary,
                                 ),
-                                Text(
-                                  AppFormatters.formatVnd(
-                                    selectedVariant.price * _quantity,
-                                  ),
-                                  style: const TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: -0.3,
-                                    color: AppColors.priceRed,
-                                  ),
+                                minimumSize: const Size(0, 48),
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 14),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
                                 ),
-                              ],
+                              ),
+                              onPressed: (!selectedVariant.isInStock ||
+                                      _isAddingToCart ||
+                                      _isBuyingNow)
+                                  ? null
+                                  : () => _handleAddToCart(selectedVariant),
+                              child: _isAddingToCart
+                                  ? const SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: AppColors.brandPrimary,
+                                      ),
+                                    )
+                                  : const Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.add_shopping_cart_rounded,
+                                          size: 18,
+                                        ),
+                                        SizedBox(width: 6),
+                                        Text(
+                                          'Thêm giỏ',
+                                          style: TextStyle(
+                                            fontWeight: FontWeight.w700,
+                                            fontSize: 13.5,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                             ),
                           ),
-                          const SizedBox(width: 12),
+                          const SizedBox(width: 10),
                           Expanded(
-                            flex: 2,
                             child: ElevatedButton.icon(
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: AppColors.brandGoldCta,
@@ -681,15 +779,17 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                                 disabledBackgroundColor: AppColors.borderSubtle,
                                 disabledForegroundColor: AppColors.textMuted,
                                 elevation: 0,
+                                minimumSize: const Size(0, 48),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(14),
                                 ),
                               ),
                               onPressed: (!selectedVariant.isInStock ||
-                                      _isAddingToCart)
+                                      _isAddingToCart ||
+                                      _isBuyingNow)
                                   ? null
-                                  : () => _handleAddToCart(selectedVariant),
-                              icon: _isAddingToCart
+                                  : () => _handleBuyNow(selectedVariant),
+                              icon: _isBuyingNow
                                   ? const SizedBox(
                                       width: 18,
                                       height: 18,
@@ -704,10 +804,13 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                                     ),
                               label: Text(
                                 selectedVariant.isInStock
-                                    ? 'Thêm vào giỏ'
+                                    ? 'Mua ngay • ${AppFormatters.formatVnd(selectedVariant.price * _quantity)}'
                                     : 'Hết hàng',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w700,
+                                  fontSize: 13.5,
                                 ),
                               ),
                             ),
@@ -1109,6 +1212,33 @@ class _ShopInfoCard extends ConsumerWidget {
                   ),
                 ),
               ],
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 38),
+                  foregroundColor: AppColors.brandPrimary,
+                  side: BorderSide(
+                    color: AppColors.brandPrimary.withValues(alpha: 0.45),
+                  ),
+                ),
+                onPressed: () => openShopChat(
+                  context: context,
+                  ref: ref,
+                  shopId: resolvedShopId,
+                  shopName: product.displayShopName,
+                  shopLogoUrl: shopSummary?.logoUrl,
+                  contextProductId: product.id,
+                  contextProductName: product.name,
+                ),
+                icon: const Icon(Icons.chat_bubble_outline_rounded, size: 16),
+                label: const Text(
+                  'Nhắn tin hỏi Hợp tác xã',
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                ),
+              ),
             ),
           ],
         ],

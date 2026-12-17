@@ -1,3 +1,10 @@
+/// Optional navigation arguments passed when opening `/checkout`.
+class CheckoutRouteArgs {
+  const CheckoutRouteArgs({this.cartItemIds});
+
+  final List<String>? cartItemIds;
+}
+
 /// Carrier shipping option returned in `POST /orders/preview-shipping`.
 class ShippingServiceOptionModel {
   const ShippingServiceOptionModel({
