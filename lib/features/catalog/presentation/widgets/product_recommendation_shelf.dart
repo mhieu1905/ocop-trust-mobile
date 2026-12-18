@@ -92,7 +92,7 @@ class ProductRecommendationShelf extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             SizedBox(
-              height: 264,
+              height: ProductCard.extentOf(context),
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 itemCount: result.items.length,

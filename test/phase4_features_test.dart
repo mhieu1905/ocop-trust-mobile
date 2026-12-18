@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ocop_trust_mobile/core/network/api_client.dart';
 import 'package:ocop_trust_mobile/core/utils/formatters.dart';
+import 'package:ocop_trust_mobile/features/checkout/data/checkout_models.dart';
 import 'package:ocop_trust_mobile/features/checkout/data/voucher_models.dart';
 import 'package:ocop_trust_mobile/features/notifications/data/notification_models.dart';
 import 'package:ocop_trust_mobile/features/orders/data/order_models.dart';
@@ -9,6 +10,35 @@ import 'package:ocop_trust_mobile/features/traceability/data/traceability_api.da
 import 'package:ocop_trust_mobile/features/traceability/data/traceability_models.dart';
 
 void main() {
+  test('reads carrier delivery estimates from the shipping preview', () {
+    final preview = ShippingPreviewResponse.fromJson({
+      'shops': [
+        {
+          'availableServices': [
+            {'serviceCode': 'STK', 'estimatedTime': ' 72 giờ '},
+            {
+              'serviceCode': 'VHT',
+              'estimatedTime': '48 giờ',
+              'estimatedDeliveryTime': '24 giờ',
+            },
+            {
+              'serviceCode': 'LEGACY',
+              'estimatedTime': ' ',
+              'estimatedDeliveryTime': '2 - 4 days',
+            },
+            {'serviceCode': 'STANDARD'},
+          ],
+        },
+      ],
+    });
+
+    expect(
+      preview.shops.single.availableServices
+          .map((option) => option.estimatedDeliveryTime),
+      ['72 giờ', '48 giờ', '2 - 4 days', null],
+    );
+  });
+
   const sampleHash =
       '9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08';
 

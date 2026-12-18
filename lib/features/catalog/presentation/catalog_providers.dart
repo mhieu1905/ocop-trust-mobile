@@ -38,6 +38,9 @@ final catalogFilterProvider = StateProvider<CatalogProductQuery>(
   (ref) => const CatalogProductQuery(),
 );
 
+/// Requests focus when the catalog is opened from the Home search control.
+final catalogSearchFocusProvider = StateProvider<bool>((ref) => false);
+
 /// Manages paginated product listing with filter updates and load-more support.
 class CatalogProductsController extends AsyncNotifier<PaginatedProducts> {
   bool _isLoadingMore = false;
@@ -60,9 +63,7 @@ class CatalogProductsController extends AsyncNotifier<PaginatedProducts> {
 
   Future<void> loadMore() async {
     final current = state.valueOrNull;
-    if (current == null ||
-        _isLoadingMore ||
-        !current.pagination.hasNextPage) {
+    if (current == null || _isLoadingMore || !current.pagination.hasNextPage) {
       return;
     }
 
@@ -138,9 +139,7 @@ final forYouRecommendationsProvider =
     FutureProvider<ProductRecommendationListModel>((ref) async {
   // Re-evaluate automatically when auth state changes.
   ref.watch(authControllerProvider.select((s) => s.user?.id));
-  return ref
-      .watch(catalogApiProvider)
-      .getPersonalizedRecommendations(limit: 8);
+  return ref.watch(catalogApiProvider).getPersonalizedRecommendations(limit: 8);
 });
 
 /// Fetches semantically similar OCOP products from `GET /recommendations/products/:id/similar`.

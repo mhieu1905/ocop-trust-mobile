@@ -82,3 +82,12 @@
 - **Đợt 9 — Bản đồ Nông sản OCOP 34 Tỉnh/Thành (`/ocop-map`):**
   - Chuyển bộ đường biên GIS chính thức 34 tỉnh/TP + Quần đảo Hoàng Sa (Đà Nẵng) & Trường Sa (Khánh Hòa) sang thuần Flutter `CustomPainter` + `InteractiveViewer` (0 dependency bản đồ ngoài, hỗ trợ phóng to/kéo và hit-test chạm chính xác từng tỉnh).
   - Lọc theo 3 miền và hạng sao (3★–5★), chạm tỉnh mở BottomSheet xem thống kê sao, HTX tiêu biểu, đặc sản thực tế và nút chuyển thẳng sang `CatalogScreen` lọc sẵn `provinceCode`; gắn banner khám phá trên `HomeScreen`.
+
+## 7. Tinh chỉnh giao diện mua sắm trên thiết bị Android
+
+- **Trang chủ:** Thu gọn banner và dùng ảnh từ sản phẩm nổi bật. Đưa một hàng sản phẩm lên ngay sau banner, giữ bộ lọc sao khi mở danh mục và đưa bản đồ xuống dưới phần khám phá. Bỏ các thẻ ưu đãi cố định. Các voucher thực tế tiếp tục được chọn trong luồng thanh toán.
+- **Danh mục và thẻ sản phẩm:** Mở bàn phím khi vào từ ô tìm kiếm Trang chủ. Dùng nhãn tìm kiếm ngắn, hiển thị trọn giá bán và cho giá gốc xuống dòng khi cần. Dùng chung kích thước thẻ theo cỡ chữ, giảm bóng và mở rộng vùng chạm thêm nhanh.
+- **Thanh điều hướng và chi tiết:** Hiển thị nhãn cho cả năm mục, đặt Quét QR ở giữa và giảm viền, bóng trang trí. Đưa cụm tên, giá và quy cách lên ngay dưới ảnh, đặt dải cam kết bên dưới và làm rõ số lượng còn hàng.
+
+- **Chi tiết sản phẩm:** Đặt bộ ảnh trong khung bo góc cùng lề ngang với các thẻ thông tin. Giữ thanh quay lại, yêu thích và giỏ hàng khi cuộn. Hiển thị tối đa bốn dòng cho mô tả và câu chuyện nguồn gốc, kèm nút **Đọc thêm / Thu gọn** khi nội dung vượt giới hạn.
+- **Thanh toán:** Đọc trường `estimatedTime` từ báo giá vận chuyển và hiện thời gian giao dự kiến dưới tên từng gói, kể cả khi gian hàng chỉ có một gói. Chỉ hiển thị thời gian khi API có dữ liệu.

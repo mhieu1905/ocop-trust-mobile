@@ -21,6 +21,7 @@ class CatalogScreen extends ConsumerStatefulWidget {
 
 class _CatalogScreenState extends ConsumerState<CatalogScreen> {
   final _searchController = TextEditingController();
+  final _searchFocus = FocusNode();
   final _scrollController = ScrollController();
   Timer? _debounce;
 
@@ -29,12 +30,35 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
     super.initState();
     _searchController.text = ref.read(catalogFilterProvider).search ?? '';
     _scrollController.addListener(_onScroll);
+    ref.listenManual(catalogFilterProvider, (previous, next) {
+      final search = next.search ?? '';
+      if (previous?.search != next.search &&
+          _searchController.text.trim() != search) {
+        _debounce?.cancel();
+        _searchController.text = search;
+      }
+    });
+    ref.listenManual(
+      catalogSearchFocusProvider,
+      (_, requested) {
+        if (requested) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted && ref.read(catalogSearchFocusProvider)) {
+              ref.read(catalogSearchFocusProvider.notifier).state = false;
+              _searchFocus.requestFocus();
+            }
+          });
+        }
+      },
+      fireImmediately: true,
+    );
   }
 
   @override
   void dispose() {
     _debounce?.cancel();
     _searchController.dispose();
+    _searchFocus.dispose();
     _scrollController.dispose();
     super.dispose();
   }
@@ -63,6 +87,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
   }
 
   void _resetFilters() {
+    _debounce?.cancel();
     _searchController.clear();
     setState(() {});
     ref.read(catalogFilterProvider.notifier).state =
@@ -171,11 +196,13 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
               children: [
                 TextField(
                   controller: _searchController,
+                  focusNode: _searchFocus,
                   onChanged: _onSearchChanged,
                   textInputAction: TextInputAction.search,
                   decoration: InputDecoration(
                     fillColor: AppColors.surfaceCanvas,
-                    hintText: 'Tìm gạo ST25, trà Thái Nguyên, mật ong...',
+                    hintText: 'Tìm đặc sản OCOP',
+                    hintStyle: const TextStyle(color: AppColors.textSecondary),
                     prefixIcon: const Icon(Icons.search_rounded),
                     suffixIcon: _searchController.text.isNotEmpty
                         ? IconButton(
@@ -187,19 +214,19 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                           )
                         : null,
                     border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(999),
+                      borderRadius: BorderRadius.circular(14),
                       borderSide: const BorderSide(
                         color: AppColors.borderSubtle,
                       ),
                     ),
                     enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(999),
+                      borderRadius: BorderRadius.circular(14),
                       borderSide: const BorderSide(
                         color: AppColors.borderSubtle,
                       ),
                     ),
                     focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(999),
+                      borderRadius: BorderRadius.circular(14),
                       borderSide: const BorderSide(
                         color: AppColors.brandPrimary,
                         width: 1.5,
@@ -364,11 +391,11 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                             childCount: paginated.items.length,
                           ),
                           gridDelegate:
-                              const SliverGridDelegateWithFixedCrossAxisCount(
+                              SliverGridDelegateWithFixedCrossAxisCount(
                             crossAxisCount: 2,
                             mainAxisSpacing: 12,
                             crossAxisSpacing: 12,
-                            mainAxisExtent: 262,
+                            mainAxisExtent: ProductCard.extentOf(context),
                           ),
                         ),
                       ),

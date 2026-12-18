@@ -100,7 +100,8 @@ class _ShopStorefrontScreenState extends ConsumerState<ShopStorefrontScreen> {
       await context.push('/login');
       return;
     }
-    final availableVariant = product.variants.where((v) => v.isInStock).toList();
+    final availableVariant =
+        product.variants.where((v) => v.isInStock).toList();
     if (availableVariant.isEmpty) {
       await context.push('/products/${product.id}');
       return;
@@ -561,12 +562,11 @@ class _ShopStorefrontScreenState extends ConsumerState<ShopStorefrontScreen> {
                     return SliverPadding(
                       padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
                       sliver: SliverGrid(
-                        gridDelegate:
-                            const SliverGridDelegateWithFixedCrossAxisCount(
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                           crossAxisCount: 2,
                           mainAxisSpacing: 12,
                           crossAxisSpacing: 12,
-                          mainAxisExtent: 262,
+                          mainAxisExtent: ProductCard.extentOf(context),
                         ),
                         delegate: SliverChildBuilderDelegate(
                           (context, index) {

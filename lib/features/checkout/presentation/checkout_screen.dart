@@ -560,26 +560,30 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                                               ),
                                             ),
                                           ],
-                                          if (shopShip.availableServices.length >
-                                              1) ...[
+                                          if (shopShip.availableServices
+                                              .isNotEmpty) ...[
                                             const SizedBox(height: 8),
                                             Wrap(
                                               spacing: 6,
                                               runSpacing: 6,
                                               children: shopShip
                                                   .availableServices
-                                                  .map((opt) {
-                                                final active = opt.serviceCode ==
-                                                    shopShip
-                                                        .selectedServiceCode;
+                                                  .map((option) {
+                                                final label =
+                                                    _ShippingOptionLabel(
+                                                  option: option,
+                                                );
+                                                if (shopShip.availableServices
+                                                        .length ==
+                                                    1) {
+                                                  return Chip(label: label);
+                                                }
                                                 return ChoiceChip(
-                                                  selected: active,
-                                                  label: Text(
-                                                    '${opt.serviceName} (${AppFormatters.formatVnd(opt.fee)})',
-                                                    style: const TextStyle(
-                                                      fontSize: 11.5,
-                                                    ),
-                                                  ),
+                                                  selected: option
+                                                          .serviceCode ==
+                                                      shopShip
+                                                          .selectedServiceCode,
+                                                  label: label,
                                                   onSelected: (_) {
                                                     if (selectedAddress ==
                                                         null) {
@@ -588,7 +592,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                                                     setState(() {
                                                       _shopShippingServices[
                                                               shopShip.shopId] =
-                                                          opt.serviceCode;
+                                                          option.serviceCode;
                                                     });
                                                     _loadShippingPreview(
                                                       selectedAddress.id,
@@ -1174,6 +1178,43 @@ class _VoucherPickerSheetContentState
           ),
         ],
       ),
+    );
+  }
+}
+
+class _ShippingOptionLabel extends StatelessWidget {
+  const _ShippingOptionLabel({required this.option});
+
+  final ShippingServiceOptionModel option;
+
+  @override
+  Widget build(BuildContext context) {
+    final estimate = option.estimatedDeliveryTime
+        ?.trim()
+        .replaceFirst(RegExp(r'\s+days?$', caseSensitive: false), ' ngày')
+        .replaceFirst(
+          RegExp(r'\s+(?:gio|hours?)$', caseSensitive: false),
+          ' giờ',
+        );
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '${option.serviceName} (${AppFormatters.formatVnd(option.fee)})',
+          style: const TextStyle(fontSize: 11.5),
+        ),
+        if (estimate != null && estimate.isNotEmpty) ...[
+          const SizedBox(height: 2),
+          Text(
+            'Dự kiến giao: $estimate',
+            style: const TextStyle(
+              fontSize: 11,
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

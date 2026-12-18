@@ -20,11 +20,15 @@ class ShippingServiceOptionModel {
   final String? estimatedDeliveryTime;
 
   factory ShippingServiceOptionModel.fromJson(Map<String, dynamic> json) {
+    final estimatedTime = json['estimatedTime']?.toString().trim();
+    final legacyTime = json['estimatedDeliveryTime']?.toString().trim();
     return ShippingServiceOptionModel(
       serviceCode: json['serviceCode']?.toString() ?? '',
       serviceName: json['serviceName']?.toString() ?? 'Giao hàng tiêu chuẩn',
       fee: (json['fee'] as num?) ?? num.tryParse('${json['fee']}') ?? 0,
-      estimatedDeliveryTime: json['estimatedDeliveryTime']?.toString(),
+      estimatedDeliveryTime: estimatedTime != null && estimatedTime.isNotEmpty
+          ? estimatedTime
+          : legacyTime,
     );
   }
 }

@@ -41,6 +41,8 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
   bool _reviewHasImagesOnly = false;
   bool _isAddingToCart = false;
   bool _isBuyingNow = false;
+  bool _isDescriptionExpanded = false;
+  bool _isStoryExpanded = false;
 
   ProductVariantModel? _resolveSelectedVariant(ProductModel product) {
     if (product.variants.isEmpty) {
@@ -203,11 +205,14 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
           message: error is ApiException
               ? error.message
               : 'Không thể tải thông tin sản phẩm.',
-          onRetry: () => ref.invalidate(productDetailProvider(widget.productId)),
+          onRetry: () =>
+              ref.invalidate(productDetailProvider(widget.productId)),
         ),
       ),
       data: (product) {
         final selectedVariant = _resolveSelectedVariant(product);
+        final description = product.description?.trim() ?? '';
+        final originStory = product.originStory?.trim() ?? '';
         final gallery = <String>[
           ...product.mediaUrls,
           if (selectedVariant?.imageUrl != null &&
@@ -246,92 +251,101 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
             child: CustomScrollView(
               slivers: [
                 SliverAppBar(
-                  expandedHeight: 330,
                   pinned: true,
-                  backgroundColor: AppColors.surfaceCard,
+                  backgroundColor: AppColors.surfaceCanvas,
                   surfaceTintColor: Colors.transparent,
-                  leading: Padding(
-                    padding: const EdgeInsets.all(8),
-                    child: _FloatingCircleAction(
-                      icon: Icons.arrow_back_rounded,
-                      onTap: () => Navigator.of(context).maybePop(),
-                    ),
-                  ),
+                  title: const Text('Chi tiết nông sản'),
+                  leading: const BackButton(),
                   actions: [
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: _FloatingCircleAction(
-                        icon: isWishlisted
+                    IconButton(
+                      tooltip: isWishlisted
+                          ? 'Bỏ yêu thích'
+                          : 'Lưu sản phẩm yêu thích',
+                      icon: Icon(
+                        isWishlisted
                             ? Icons.favorite_rounded
                             : Icons.favorite_border_rounded,
-                        iconColor: isWishlisted
+                        color: isWishlisted
                             ? AppColors.statusDanger
                             : AppColors.textPrimary,
-                        onTap: () async {
-                          final auth = ref.read(authControllerProvider);
-                          if (!auth.isAuthenticated) {
+                      ),
+                      onPressed: () async {
+                        final auth = ref.read(authControllerProvider);
+                        if (!auth.isAuthenticated) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Vui lòng đăng nhập để lưu sản phẩm yêu thích.',
+                              ),
+                            ),
+                          );
+                          await context.push('/login');
+                          return;
+                        }
+                        await HapticFeedback.lightImpact();
+                        try {
+                          final added = await ref
+                              .read(wishlistIdsProvider.notifier)
+                              .toggle(product.id);
+                          if (context.mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
+                              SnackBar(
                                 content: Text(
-                                  'Vui lòng đăng nhập để lưu sản phẩm yêu thích.',
+                                  added
+                                      ? 'Đã lưu vào Sản phẩm yêu thích.'
+                                      : 'Đã bỏ khỏi Sản phẩm yêu thích.',
                                 ),
                               ),
                             );
-                            await context.push('/login');
-                            return;
                           }
-                          await HapticFeedback.lightImpact();
-                          try {
-                            final added = await ref
-                                .read(wishlistIdsProvider.notifier)
-                                .toggle(product.id);
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    added
-                                        ? 'Đã lưu vào Sản phẩm yêu thích.'
-                                        : 'Đã bỏ khỏi Sản phẩm yêu thích.',
-                                  ),
-                                ),
-                              );
-                            }
-                          } on ApiException catch (err) {
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(err.message),
-                                  backgroundColor: AppColors.statusDanger,
-                                ),
-                              );
-                            }
+                        } on ApiException catch (err) {
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(err.message),
+                                backgroundColor: AppColors.statusDanger,
+                              ),
+                            );
                           }
-                        },
+                        }
+                      },
+                    ),
+                    IconButton(
+                      tooltip: 'Giỏ hàng',
+                      onPressed: () => context.go('/cart'),
+                      icon: Badge(
+                        isLabelVisible: cartCount > 0,
+                        backgroundColor: AppColors.statusDanger,
+                        label: Text(cartCount > 99 ? '99+' : '$cartCount'),
+                        child: const Icon(Icons.shopping_bag_outlined),
                       ),
                     ),
-                    Padding(
-                      padding: const EdgeInsets.only(right: 12),
-                      child: _FloatingCircleAction(
-                        icon: Icons.shopping_bag_outlined,
-                        badgeCount: cartCount,
-                        onTap: () => context.go('/cart'),
-                      ),
-                    ),
+                    const SizedBox(width: 8),
                   ],
-                  flexibleSpace: FlexibleSpaceBar(
-                    background: _MediaGallery(
-                      images: gallery,
-                      currentIndex: _currentImageIndex,
-                      onPageChanged: (index) =>
-                          setState(() => _currentImageIndex = index),
-                    ),
-                  ),
                 ),
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 110),
                   sliver: SliverList(
                     delegate: SliverChildListDelegate([
-                      const _TrustPillarsStrip(),
+                      SurfaceCard(
+                        padding: EdgeInsets.zero,
+                        elevated: false,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(17),
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxHeight: 360),
+                            child: AspectRatio(
+                              aspectRatio: 4 / 3,
+                              child: _MediaGallery(
+                                images: gallery,
+                                currentIndex: _currentImageIndex,
+                                onPageChanged: (index) =>
+                                    setState(() => _currentImageIndex = index),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                       const SizedBox(height: 12),
                       // Title, badges & price card
                       SurfaceCard(
@@ -393,7 +407,8 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                                   padding: EdgeInsets.symmetric(horizontal: 10),
                                   child: Text(
                                     '•',
-                                    style: TextStyle(color: AppColors.textMuted),
+                                    style:
+                                        TextStyle(color: AppColors.textMuted),
                                   ),
                                 ),
                                 const Icon(
@@ -505,7 +520,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                                       ),
                                       child: Text(
                                         variant.isInStock
-                                            ? '${variant.name} (${variant.stock})'
+                                            ? '${variant.name} · Còn ${variant.stock}'
                                             : '${variant.name} (Hết hàng)',
                                         style: TextStyle(
                                           fontSize: 13,
@@ -573,12 +588,12 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                                           IconButton(
                                             visualDensity:
                                                 VisualDensity.compact,
-                                            onPressed:
-                                                _quantity < selectedVariant.stock
-                                                    ? () => setState(
-                                                          () => _quantity++,
-                                                        )
-                                                    : null,
+                                            onPressed: _quantity <
+                                                    selectedVariant.stock
+                                                ? () => setState(
+                                                      () => _quantity++,
+                                                    )
+                                                : null,
                                             icon: const Icon(
                                               Icons.add_rounded,
                                               size: 18,
@@ -594,7 +609,9 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                           ],
                         ),
                       ),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 12),
+                      const _TrustPillarsStrip(),
+                      const SizedBox(height: 16),
                       _ShopInfoCard(product: product),
                       if (product.traceabilityHash != null &&
                           product.traceabilityHash!.isNotEmpty) ...[
@@ -603,69 +620,27 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                       ],
                       const SizedBox(height: 14),
                       _ProductSpecsCard(product: product),
-                      if (product.description != null &&
-                          product.description!.trim().isNotEmpty) ...[
+                      if (description.isNotEmpty) ...[
                         const SizedBox(height: 14),
-                        SurfaceCard(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'Mô tả sản phẩm',
-                                style: TextStyle(
-                                  fontSize: 15.5,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                product.description!,
-                                style: const TextStyle(
-                                  color: AppColors.textSecondary,
-                                  height: 1.55,
-                                ),
-                              ),
-                            ],
-                          ),
+                        _ProductTextCard(
+                          title: 'Mô tả sản phẩm',
+                          body: description,
+                          isExpanded: _isDescriptionExpanded,
+                          onToggle: () => setState(() {
+                            _isDescriptionExpanded = !_isDescriptionExpanded;
+                          }),
                         ),
                       ],
-                      if (product.originStory != null &&
-                          product.originStory!.trim().isNotEmpty) ...[
+                      if (originStory.isNotEmpty) ...[
                         const SizedBox(height: 14),
-                        SurfaceCard(
-                          color: AppColors.brandPrimaryTint,
-                          borderColor: AppColors.brandPrimarySoft,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Row(
-                                children: [
-                                  Icon(
-                                    Icons.auto_stories_outlined,
-                                    size: 18,
-                                    color: AppColors.brandPrimary,
-                                  ),
-                                  SizedBox(width: 8),
-                                  Text(
-                                    'Câu chuyện nguồn gốc OCOP',
-                                    style: TextStyle(
-                                      fontSize: 15.5,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColors.brandPrimaryDark,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                product.originStory!,
-                                style: const TextStyle(
-                                  color: AppColors.textPrimary,
-                                  height: 1.55,
-                                ),
-                              ),
-                            ],
-                          ),
+                        _ProductTextCard(
+                          title: 'Câu chuyện nguồn gốc OCOP',
+                          body: originStory,
+                          story: true,
+                          isExpanded: _isStoryExpanded,
+                          onToggle: () => setState(() {
+                            _isStoryExpanded = !_isStoryExpanded;
+                          }),
                         ),
                       ],
                       const SizedBox(height: 20),
@@ -884,61 +859,116 @@ class _TrustPillarsStrip extends StatelessWidget {
   }
 }
 
-class _FloatingCircleAction extends StatelessWidget {
-  const _FloatingCircleAction({
-    required this.icon,
-    required this.onTap,
-    this.badgeCount = 0,
-    this.iconColor = AppColors.textPrimary,
+class _ProductTextCard extends StatelessWidget {
+  const _ProductTextCard({
+    required this.title,
+    required this.body,
+    required this.isExpanded,
+    required this.onToggle,
+    this.story = false,
   });
 
-  final IconData icon;
-  final VoidCallback onTap;
-  final int badgeCount;
-  final Color iconColor;
+  static const _previewLines = 4;
+
+  final String title;
+  final String body;
+  final bool isExpanded;
+  final VoidCallback onToggle;
+  final bool story;
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Material(
-          color: Colors.white.withValues(alpha: 0.92),
-          shape: const CircleBorder(),
-          elevation: 2,
-          shadowColor: Colors.black26,
-          child: InkWell(
-            customBorder: const CircleBorder(),
-            onTap: onTap,
-            child: SizedBox(
-              width: 40,
-              height: 40,
-              child: Icon(icon, color: iconColor, size: 20),
-            ),
-          ),
-        ),
-        if (badgeCount > 0)
-          Positioned(
-            right: -2,
-            top: -2,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-              decoration: BoxDecoration(
-                color: AppColors.statusDanger,
-                borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: Colors.white, width: 1.5),
-              ),
-              child: Text(
-                badgeCount > 99 ? '99+' : '$badgeCount',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 9.5,
-                  fontWeight: FontWeight.w700,
+    final bodyStyle = TextStyle(
+      color: story ? AppColors.textPrimary : AppColors.textSecondary,
+      height: 1.55,
+    );
+
+    return SurfaceCard(
+      elevated: false,
+      color: story ? AppColors.brandPrimaryTint : AppColors.surfaceCard,
+      borderColor: story ? AppColors.brandPrimarySoft : AppColors.borderSubtle,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              if (story) ...[
+                const Icon(
+                  Icons.auto_stories_outlined,
+                  size: 18,
+                  color: AppColors.brandPrimary,
+                ),
+                const SizedBox(width: 8),
+              ],
+              Expanded(
+                child: Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w700,
+                    color: story
+                        ? AppColors.brandPrimaryDark
+                        : AppColors.textPrimary,
+                  ),
                 ),
               ),
-            ),
+            ],
           ),
-      ],
+          const SizedBox(height: 8),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final defaults = DefaultTextStyle.of(context);
+              final style = defaults.style.merge(bodyStyle);
+              final painter = TextPainter(
+                text: TextSpan(
+                  text: body,
+                  style: MediaQuery.boldTextOf(context)
+                      ? style.copyWith(fontWeight: FontWeight.bold)
+                      : style,
+                ),
+                textDirection: Directionality.of(context),
+                locale: Localizations.maybeLocaleOf(context),
+                textScaler: MediaQuery.textScalerOf(context),
+                textWidthBasis: defaults.textWidthBasis,
+                textHeightBehavior: defaults.textHeightBehavior,
+                maxLines: _previewLines,
+                ellipsis: '…',
+              )..layout(maxWidth: constraints.maxWidth);
+              final hasMore = painter.didExceedMaxLines;
+              painter.dispose();
+
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    body,
+                    style: bodyStyle,
+                    maxLines: isExpanded ? null : _previewLines,
+                    overflow: isExpanded
+                        ? TextOverflow.visible
+                        : TextOverflow.ellipsis,
+                  ),
+                  if (hasMore)
+                    TextButton.icon(
+                      onPressed: onToggle,
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        minimumSize: const Size(0, 48),
+                      ),
+                      icon: Icon(
+                        isExpanded
+                            ? Icons.keyboard_arrow_up_rounded
+                            : Icons.keyboard_arrow_down_rounded,
+                        size: 18,
+                      ),
+                      label: Text(isExpanded ? 'Thu gọn' : 'Đọc thêm'),
+                    ),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
     );
   }
 }

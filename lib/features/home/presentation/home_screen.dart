@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -42,13 +43,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   void _openCatalogWithCategory(String categoryId) {
     ref.read(catalogFilterProvider.notifier).state = CatalogProductQuery(
       categoryId: categoryId,
-    );
-    context.go('/catalog');
-  }
-
-  void _openCatalogWithStar(int star) {
-    ref.read(catalogFilterProvider.notifier).state = CatalogProductQuery(
-      ocopStar: star,
     );
     context.go('/catalog');
   }
@@ -124,38 +118,91 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 unreadCount: unreadCount,
                 onTapAi: () => context.push('/assistant'),
                 onTapNotifications: () => context.push('/notifications'),
-                onTapSearch: () => context.go('/catalog'),
-                onTapScan: () => context.go('/scan'),
+                onTapSearch: () {
+                  ref.read(catalogSearchFocusProvider.notifier).state = true;
+                  context.go('/catalog');
+                },
               ),
             ),
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 104),
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
               sliver: SliverList(
                 delegate: SliverChildListDelegate([
                   _HeroBanner(
+                    imageUrl: featuredAsync.valueOrNull
+                        ?.map((product) => product.displayImageUrl)
+                        .nonNulls
+                        .firstOrNull,
                     onExploreCatalog: () => context.go('/catalog'),
                   ),
-                  const SizedBox(height: 18),
-                  _QuickFeatureGrid(
-                    onScan: () => context.go('/scan'),
-                    onAi: () => context.push('/assistant'),
-                    onFiveStar: () => _openCatalogWithStar(5),
-                    onCatalog: () => context.go('/catalog'),
-                  ),
-                  const SizedBox(height: 16),
-                  _OcopMapBannerCard(
-                    onTap: () => context.push('/ocop-map'),
-                  ),
-                  const SizedBox(height: 22),
+                  const SizedBox(height: 24),
                   AppSectionHeader(
-                    title: 'Ưu đãi OCOP hôm nay',
-                    subtitle: 'Mã giảm giá trực tiếp từ Hợp tác xã',
-                    actionLabel: 'Khám phá',
-                    onAction: () => context.go('/catalog'),
+                    title: 'Nông sản OCOP nổi bật',
+                    actionLabel: 'Xem thêm',
+                    onAction: () {
+                      ref.read(catalogFilterProvider.notifier).state =
+                          CatalogProductQuery(
+                        ocopStar: _selectedStarTab,
+                        sortBy: CatalogSortBy.ratingDesc,
+                      );
+                      context.go('/catalog');
+                    },
                   ),
-                  const SizedBox(height: 12),
-                  _VoucherTeaserStrip(
-                    onApplyTap: () => context.go('/catalog'),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    height: 36,
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
+                      children: [
+                        _MiniTabPill(
+                          label: 'Tất cả',
+                          selected: _selectedStarTab == null,
+                          onTap: () => setState(() => _selectedStarTab = null),
+                        ),
+                        const SizedBox(width: 8),
+                        _MiniTabPill(
+                          label: '5★ Quốc gia',
+                          selected: _selectedStarTab == 5,
+                          onTap: () => setState(() => _selectedStarTab = 5),
+                        ),
+                        const SizedBox(width: 8),
+                        _MiniTabPill(
+                          label: '4★ Tỉnh',
+                          selected: _selectedStarTab == 4,
+                          onTap: () => setState(() => _selectedStarTab = 4),
+                        ),
+                        const SizedBox(width: 8),
+                        _MiniTabPill(
+                          label: '3★ Địa phương',
+                          selected: _selectedStarTab == 3,
+                          onTap: () => setState(() => _selectedStarTab = 3),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  featuredAsync.when(
+                    loading: () => const ProductGridSkeleton(itemCount: 2),
+                    error: (error, _) => _InlineErrorCard(
+                      message: _friendlyError(error),
+                      onRetry: () => ref.invalidate(featuredProductsProvider),
+                    ),
+                    data: (products) {
+                      final filtered = _selectedStarTab == null
+                          ? products
+                          : products
+                              .where((p) => p.ocopStar == _selectedStarTab)
+                              .toList();
+                      if (filtered.isEmpty) {
+                        return const _InlineEmptyText(
+                          'Chưa có sản phẩm phù hợp hạng sao này.',
+                        );
+                      }
+                      return _ProductGrid(
+                        products: filtered.take(2).toList(),
+                        onQuickAdd: _quickAddToCart,
+                      );
+                    },
                   ),
                   const SizedBox(height: 24),
                   AppSectionHeader(
@@ -208,77 +255,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     onQuickAdd: _quickAddToCart,
                   ),
                   const SizedBox(height: 24),
-                  AppSectionHeader(
-                    title: 'Nông sản OCOP nổi bật',
-                    actionLabel: 'Xem thêm',
-                    onAction: () {
-                      ref.read(catalogFilterProvider.notifier).state =
-                          const CatalogProductQuery(
-                        sortBy: CatalogSortBy.ratingDesc,
-                      );
-                      context.go('/catalog');
-                    },
+                  _OcopMapBannerCard(
+                    onTap: () => context.push('/ocop-map'),
                   ),
-                  const SizedBox(height: 10),
-                  SizedBox(
-                    height: 36,
-                    child: ListView(
-                      scrollDirection: Axis.horizontal,
-                      children: [
-                        _MiniTabPill(
-                          label: 'Tất cả',
-                          selected: _selectedStarTab == null,
-                          onTap: () => setState(() => _selectedStarTab = null),
-                        ),
-                        const SizedBox(width: 8),
-                        _MiniTabPill(
-                          label: '5★ Quốc gia',
-                          selected: _selectedStarTab == 5,
-                          onTap: () => setState(() => _selectedStarTab = 5),
-                        ),
-                        const SizedBox(width: 8),
-                        _MiniTabPill(
-                          label: '4★ Tỉnh',
-                          selected: _selectedStarTab == 4,
-                          onTap: () => setState(() => _selectedStarTab = 4),
-                        ),
-                        const SizedBox(width: 8),
-                        _MiniTabPill(
-                          label: '3★ Địa phương',
-                          selected: _selectedStarTab == 3,
-                          onTap: () => setState(() => _selectedStarTab = 3),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  featuredAsync.when(
-                    loading: () => const ProductGridSkeleton(itemCount: 4),
-                    error: (error, _) => _InlineErrorCard(
-                      message: _friendlyError(error),
-                      onRetry: () => ref.invalidate(featuredProductsProvider),
-                    ),
-                    data: (products) {
-                      final filtered = _selectedStarTab == null
-                          ? products
-                          : products
-                              .where((p) => p.ocopStar == _selectedStarTab)
-                              .toList();
-                      if (filtered.isEmpty) {
-                        return const _InlineEmptyText(
-                          'Chưa có sản phẩm phù hợp hạng sao này.',
-                        );
-                      }
-                      return _ProductGrid(
-                        products: filtered,
-                        onQuickAdd: _quickAddToCart,
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 26),
+                  const SizedBox(height: 24),
                   AppSectionHeader(
                     title: 'Mới lên sàn OCOP',
-                    subtitle: 'Thu hoạch & niêm phong mới nhất',
                     actionLabel: 'Xem thêm',
                     onAction: () {
                       ref.read(catalogFilterProvider.notifier).state =
@@ -331,7 +313,6 @@ class _EditorialHeader extends StatelessWidget {
     required this.onTapAi,
     required this.onTapNotifications,
     required this.onTapSearch,
-    required this.onTapScan,
   });
 
   final String? userName;
@@ -339,7 +320,6 @@ class _EditorialHeader extends StatelessWidget {
   final VoidCallback onTapAi;
   final VoidCallback onTapNotifications;
   final VoidCallback onTapSearch;
-  final VoidCallback onTapScan;
 
   String _timeGreeting() {
     final hour = DateTime.now().hour;
@@ -447,69 +427,37 @@ class _EditorialHeader extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
-          // Crisp floating pill Search Bar
-          Container(
-            height: 46,
-            padding: const EdgeInsets.only(left: 14, right: 6),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceCard,
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: AppColors.borderSubtle),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.shadowSoft,
-                  blurRadius: 10,
-                  offset: const Offset(0, 3),
-                ),
-              ],
+          Material(
+            color: AppColors.surfaceCard,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+              side: const BorderSide(color: AppColors.borderSubtle),
             ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: GestureDetector(
-                    onTap: onTapSearch,
-                    behavior: HitTestBehavior.opaque,
-                    child: const Row(
-                      children: [
-                        Icon(
-                          Icons.search_rounded,
-                          color: AppColors.textMuted,
-                          size: 20,
-                        ),
-                        SizedBox(width: 9),
-                        Expanded(
-                          child: Text(
-                            'Bạn muốn mua đặc sản OCOP gì hôm nay?',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: AppColors.textMuted,
-                              fontSize: 13.5,
-                            ),
-                          ),
-                        ),
-                      ],
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onTapSearch,
+              child: const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.search_rounded,
+                      color: AppColors.textSecondary,
+                      size: 20,
                     ),
-                  ),
-                ),
-                Material(
-                  color: AppColors.brandPrimarySoft,
-                  shape: const CircleBorder(),
-                  child: InkWell(
-                    customBorder: const CircleBorder(),
-                    onTap: onTapScan,
-                    child: const SizedBox(
-                      width: 36,
-                      height: 36,
-                      child: Icon(
-                        Icons.qr_code_scanner_rounded,
-                        color: AppColors.brandPrimary,
-                        size: 18,
+                    SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Tìm đặc sản OCOP',
+                        style: TextStyle(
+                          color: AppColors.textSecondary,
+                          fontSize: 13.5,
+                        ),
                       ),
                     ),
-                  ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ],
@@ -585,387 +533,95 @@ class _HeaderIconButton extends StatelessWidget {
 }
 
 class _HeroBanner extends StatelessWidget {
-  const _HeroBanner({required this.onExploreCatalog});
+  const _HeroBanner({required this.imageUrl, required this.onExploreCatalog});
 
+  final String? imageUrl;
   final VoidCallback onExploreCatalog;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final image = imageUrl;
+
+    return Material(
+      color: AppColors.brandPrimaryDeep,
+      borderRadius: BorderRadius.circular(16),
       clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [
-            AppColors.brandPrimaryDeep,
-            AppColors.brandPrimary,
-            Color(0xFF1E9B4B),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.brandGlow,
-            blurRadius: 20,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Stack(
-        children: [
-          Positioned(
-            right: -36,
-            top: -36,
-            child: Container(
-              width: 150,
-              height: 150,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.white.withValues(alpha: 0.08),
-              ),
-            ),
-          ),
-          Positioned(
-            right: 12,
-            bottom: -24,
-            child: Icon(
-              Icons.eco_rounded,
-              size: 120,
-              color: Colors.white.withValues(alpha: 0.09),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4.5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.16),
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.2),
-                    ),
-                  ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.verified_user_rounded,
-                        size: 13,
-                        color: AppColors.brandPrimarySoft,
-                      ),
-                      SizedBox(width: 5),
-                      Text(
-                        'TRUY XUẤT NGUỒN GỐC SHA-256',
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
-                          letterSpacing: 0.4,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 12),
-                const Text(
-                  'Đặc Sản OCOP 5★\nTươi Ngon Từ Hợp Tác Xã',
-                  style: TextStyle(
-                    fontSize: 20.5,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.45,
-                    color: Colors.white,
-                    height: 1.22,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'Minh bạch từng lô thu hoạch • Quét mã QR kiểm chứng tức thì',
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    color: Colors.white.withValues(alpha: 0.88),
-                    height: 1.4,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.brandGoldSoft,
-                    foregroundColor: AppColors.brandGoldDark,
-                    minimumSize: const Size(140, 40),
-                    padding: const EdgeInsets.symmetric(horizontal: 18),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                  ),
-                  onPressed: onExploreCatalog,
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'Khám phá ngay',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      SizedBox(width: 4),
-                      Icon(Icons.arrow_forward_rounded, size: 16),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _QuickFeatureGrid extends StatelessWidget {
-  const _QuickFeatureGrid({
-    required this.onScan,
-    required this.onAi,
-    required this.onFiveStar,
-    required this.onCatalog,
-  });
-
-  final VoidCallback onScan;
-  final VoidCallback onAi;
-  final VoidCallback onFiveStar;
-  final VoidCallback onCatalog;
-
-  @override
-  Widget build(BuildContext context) {
-    return SurfaceCard(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _QuickFeatureTile(
-            icon: Icons.qr_code_scanner_rounded,
-            label: 'Quét QR\nnguồn gốc',
-            bgColor: AppColors.brandPrimarySoft,
-            iconColor: AppColors.brandPrimary,
-            onTap: onScan,
-          ),
-          _QuickFeatureTile(
-            icon: Icons.auto_awesome_rounded,
-            label: 'Trợ lý AI\nOCOP',
-            bgColor: AppColors.brandGoldSoft,
-            iconColor: AppColors.brandGoldDark,
-            onTap: onAi,
-          ),
-          _QuickFeatureTile(
-            icon: Icons.workspace_premium_rounded,
-            label: 'OCOP\n5 Sao',
-            bgColor: AppColors.statusInfoSoft,
-            iconColor: AppColors.statusInfo,
-            onTap: onFiveStar,
-          ),
-          _QuickFeatureTile(
-            icon: Icons.storefront_rounded,
-            label: 'Tất cả\nđặc sản',
-            bgColor: AppColors.surfaceMuted,
-            iconColor: AppColors.textPrimary,
-            onTap: onCatalog,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _QuickFeatureTile extends StatelessWidget {
-  const _QuickFeatureTile({
-    required this.icon,
-    required this.label,
-    required this.bgColor,
-    required this.iconColor,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final Color bgColor;
-  final Color iconColor;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
       child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 2),
-          child: Column(
-            children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: bgColor,
-                  borderRadius: BorderRadius.circular(15),
+        onTap: onExploreCatalog,
+        child: Stack(
+          children: [
+            if (image != null)
+              Positioned.fill(
+                child: LayoutBuilder(
+                  builder: (context, constraints) => Align(
+                    alignment: Alignment.centerRight,
+                    child: SizedBox(
+                      width: constraints.maxWidth * 0.48,
+                      height: constraints.maxHeight,
+                      child: ShaderMask(
+                        blendMode: BlendMode.dstIn,
+                        shaderCallback: (bounds) => const LinearGradient(
+                          colors: [Colors.transparent, Colors.white],
+                          stops: [0, 0.44],
+                        ).createShader(bounds),
+                        child: CachedNetworkImage(
+                          imageUrl: image,
+                          fit: BoxFit.cover,
+                          errorWidget: (_, __, ___) => const SizedBox.shrink(),
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
-                child: Icon(icon, color: iconColor, size: 23),
               ),
-              const SizedBox(height: 7),
-              Text(
-                label,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary,
-                  height: 1.25,
+            LayoutBuilder(
+              builder: (context, constraints) => Padding(
+                padding: const EdgeInsets.all(16),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: constraints.maxWidth * 0.56,
+                  ),
+                  child: const Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Đặc sản OCOP từ hợp tác xã',
+                        style: TextStyle(
+                          fontSize: 21,
+                          height: 1.22,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                        ),
+                      ),
+                      SizedBox(height: 10),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              'Khám phá nông sản',
+                              style: TextStyle(
+                                color: AppColors.brandGoldSoft,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          SizedBox(width: 4),
+                          Icon(
+                            Icons.arrow_forward_rounded,
+                            color: AppColors.brandGoldSoft,
+                            size: 16,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
-      ),
-    );
-  }
-}
-
-class _VoucherTeaserStrip extends StatelessWidget {
-  const _VoucherTeaserStrip({required this.onApplyTap});
-
-  final VoidCallback onApplyTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 78,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        children: [
-          _VoucherCard(
-            title: 'GIẢM 25K',
-            subtitle: 'Đơn từ 200K • Toàn sàn OCOP',
-            tintColor: AppColors.brandGoldSoft,
-            accentColor: AppColors.brandGoldDark,
-            icon: Icons.confirmation_number_outlined,
-            onTap: onApplyTap,
-          ),
-          const SizedBox(width: 12),
-          _VoucherCard(
-            title: 'FREESHIP',
-            subtitle: 'Giao toàn quốc từ 150K',
-            tintColor: AppColors.brandPrimarySoft,
-            accentColor: AppColors.brandPrimaryDark,
-            icon: Icons.local_shipping_outlined,
-            onTap: onApplyTap,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _VoucherCard extends StatelessWidget {
-  const _VoucherCard({
-    required this.title,
-    required this.subtitle,
-    required this.tintColor,
-    required this.accentColor,
-    required this.icon,
-    required this.onTap,
-  });
-
-  final String title;
-  final String subtitle;
-  final Color tintColor;
-  final Color accentColor;
-  final IconData icon;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 266,
-      decoration: BoxDecoration(
-        color: AppColors.surfaceCard,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.borderSubtle),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.shadowSoft,
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Row(
-        children: [
-          Container(
-            width: 56,
-            color: tintColor,
-            child: Center(
-              child: Icon(icon, color: accentColor, size: 24),
-            ),
-          ),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    title,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                      color: accentColor,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 11.5,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.only(right: 10),
-            child: Material(
-              color: accentColor,
-              borderRadius: BorderRadius.circular(999),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(999),
-                onTap: onTap,
-                child: const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                  child: Text(
-                    'Dùng',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -1090,14 +746,15 @@ class _ProductGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GridView.builder(
+      padding: EdgeInsets.zero,
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       itemCount: products.length,
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 2,
         mainAxisSpacing: 12,
         crossAxisSpacing: 12,
-        mainAxisExtent: 262,
+        mainAxisExtent: ProductCard.extentOf(context),
       ),
       itemBuilder: (context, index) {
         final product = products[index];
@@ -1185,66 +842,56 @@ class _OcopMapBannerCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(20),
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [AppColors.brandPrimaryDeep, AppColors.brandPrimary],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.16),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: const Icon(
+    return Material(
+      color: AppColors.brandPrimaryTint,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: const BorderSide(color: AppColors.borderSubtle),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: const Padding(
+          padding: EdgeInsets.all(14),
+          child: Row(
+            children: [
+              Icon(
                 Icons.map_outlined,
-                color: Colors.white,
-                size: 26,
+                color: AppColors.brandPrimary,
+                size: 24,
               ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Bản đồ Nông sản OCOP 34 Tỉnh/Thành',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w800,
+              SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Bản đồ OCOP Việt Nam',
+                      style: TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    'Khám phá đặc sản 3★–5★ & Hợp tác xã theo từng vùng miền Việt Nam',
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.88),
-                      fontSize: 12,
-                      height: 1.35,
+                    SizedBox(height: 2),
+                    Text(
+                      'Tìm đặc sản theo tỉnh, thành',
+                      style: TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 12,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(width: 8),
-            const Icon(
-              Icons.arrow_forward_ios_rounded,
-              color: Colors.white,
-              size: 16,
-            ),
-          ],
+              SizedBox(width: 8),
+              Icon(
+                Icons.chevron_right_rounded,
+                color: AppColors.brandPrimary,
+                size: 20,
+              ),
+            ],
+          ),
         ),
       ),
     );

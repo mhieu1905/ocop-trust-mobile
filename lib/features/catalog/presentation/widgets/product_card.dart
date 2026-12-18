@@ -6,9 +6,7 @@ import '../../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/shimmer_skeleton.dart';
 import '../../data/catalog_models.dart';
 
-/// Clean, tight OCOP product card inspired by modern organic commerce:
-/// 1:1 image with compact gold OCOP tag, translucent quick-cart icon on image,
-/// bold crimson price, and zero vertical dead space.
+/// Shared product preview with pricing, OCOP classification, and origin.
 class ProductCard extends StatelessWidget {
   const ProductCard({
     super.key,
@@ -20,6 +18,11 @@ class ProductCard extends StatelessWidget {
   final ProductModel product;
   final VoidCallback onTap;
   final VoidCallback? onQuickAdd;
+
+  static const _imageHeight = 152.0;
+
+  static double extentOf(BuildContext context) =>
+      _imageHeight + 30 + MediaQuery.textScalerOf(context).scale(100);
 
   int? _discountPercent(num price, num? originalPrice) {
     if (originalPrice == null || originalPrice <= price || originalPrice <= 0) {
@@ -43,13 +46,6 @@ class ProductCard extends StatelessWidget {
         color: AppColors.surfaceCard,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.borderSubtle),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.shadowSoft,
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
       ),
       clipBehavior: Clip.antiAlias,
       child: Material(
@@ -59,9 +55,8 @@ class ProductCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Clean 1:1-proportioned product image
               SizedBox(
-                height: 158,
+                height: _imageHeight,
                 width: double.infinity,
                 child: Stack(
                   fit: StackFit.expand,
@@ -71,7 +66,7 @@ class ProductCard extends StatelessWidget {
                         imageUrl: imageUrl,
                         fit: BoxFit.cover,
                         placeholder: (_, __) => const ShimmerBox(
-                          height: 158,
+                          height: _imageHeight,
                           borderRadius: 0,
                         ),
                         errorWidget: (_, __, ___) => const _ImagePlaceholder(),
@@ -88,7 +83,7 @@ class ProductCard extends StatelessWidget {
                           vertical: 3,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.brandGold,
+                          color: AppColors.brandGoldSoft,
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Row(
@@ -100,7 +95,7 @@ class ProductCard extends StatelessWidget {
                                 fontSize: 10,
                                 fontWeight: FontWeight.w700,
                                 letterSpacing: -0.1,
-                                color: Colors.white,
+                                color: AppColors.brandGoldDark,
                               ),
                             ),
                             if (hasHash) ...[
@@ -108,7 +103,7 @@ class ProductCard extends StatelessWidget {
                               const Icon(
                                 Icons.verified_rounded,
                                 size: 11,
-                                color: Colors.white,
+                                color: AppColors.brandGoldDark,
                               ),
                             ],
                           ],
@@ -139,27 +134,32 @@ class ProductCard extends StatelessWidget {
                           ),
                         ),
                       ),
-                    // Bottom-right translucent quick-cart icon on image
                     if (onQuickAdd != null)
                       Positioned(
-                        right: 8,
-                        bottom: 8,
-                        child: Material(
-                          color: Colors.black.withValues(alpha: 0.44),
-                          shape: const CircleBorder(),
-                          child: InkWell(
-                            customBorder: const CircleBorder(),
-                            onTap: () {
-                              HapticFeedback.lightImpact();
-                              onQuickAdd!();
-                            },
-                            child: const SizedBox(
-                              width: 32,
-                              height: 32,
+                        right: 2,
+                        bottom: 2,
+                        child: IconButton(
+                          tooltip: 'Thêm vào giỏ',
+                          style: IconButton.styleFrom(
+                            foregroundColor: AppColors.brandPrimary,
+                            minimumSize: const Size.square(48),
+                            padding: EdgeInsets.zero,
+                            tapTargetSize: MaterialTapTargetSize.padded,
+                          ),
+                          onPressed: () {
+                            HapticFeedback.lightImpact();
+                            onQuickAdd!();
+                          },
+                          icon: const DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: AppColors.surfaceCard,
+                              shape: BoxShape.circle,
+                            ),
+                            child: SizedBox.square(
+                              dimension: 36,
                               child: Icon(
                                 Icons.add_shopping_cart_rounded,
-                                color: Colors.white,
-                                size: 16,
+                                size: 18,
                               ),
                             ),
                           ),
@@ -168,7 +168,6 @@ class ProductCard extends StatelessWidget {
                   ],
                 ),
               ),
-              // Tight, balanced 3-line info section
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(10, 9, 10, 9),
@@ -192,39 +191,37 @@ class ProductCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.baseline,
-                            textBaseline: TextBaseline.alphabetic,
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 2,
+                            crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
-                              Flexible(
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
                                 child: Text(
                                   AppFormatters.formatVnd(minPrice),
                                   maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
                                     fontSize: 15,
+                                    height: 1.2,
                                     fontWeight: FontWeight.w800,
-                                    letterSpacing: -0.2,
                                     color: AppColors.priceRed,
                                   ),
                                 ),
                               ),
-                              if (discountPct != null &&
-                                  originalPrice != null) ...[
-                                const SizedBox(width: 5),
-                                Flexible(
-                                  child: Text(
-                                    AppFormatters.formatVnd(originalPrice),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 10.5,
-                                      color: AppColors.textMuted,
-                                      decoration: TextDecoration.lineThrough,
-                                    ),
+                              if (discountPct != null && originalPrice != null)
+                                Text(
+                                  AppFormatters.formatVnd(originalPrice),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    height: 1.2,
+                                    color: AppColors.textSecondary,
+                                    decoration: TextDecoration.lineThrough,
                                   ),
                                 ),
-                              ],
                             ],
                           ),
                           const SizedBox(height: 3),
@@ -243,6 +240,7 @@ class ProductCard extends StatelessWidget {
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
                                     fontSize: 11,
+                                    height: 1.25,
                                     fontWeight: FontWeight.w500,
                                     color: AppColors.textSecondary,
                                   ),
