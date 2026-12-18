@@ -4,8 +4,10 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/config/env.dart';
 import '../../../core/network/api_client.dart';
+import '../../../core/network/network_status_provider.dart';
 import '../../../core/storage/token_storage.dart';
 import '../../auth/presentation/auth_controller.dart';
+import '../../chat/data/chat_api.dart';
 import 'notification_models.dart';
 
 /// Notifications REST API wired to `/me/notifications/*`.
@@ -82,15 +84,36 @@ final notificationApiProvider = Provider<NotificationApi>((ref) {
   return NotificationApi(ref.watch(apiClientProvider));
 });
 
-/// Lightweight foreground SSE listener on `GET /notifications/stream`
-/// that keeps the unread badge count updated in real time.
+/// Latest real-time notification received over SSE to surface as an in-app banner.
+final incomingNotificationProvider =
+    StateProvider<NotificationModel?>((ref) => null);
+
+/// Foreground SSE listener on `GET /notifications/stream` that keeps the unread
+/// badge count updated, emits live notification banners, and auto-reconnects.
 class UnreadNotificationCountNotifier extends AsyncNotifier<int> {
   CancelToken? _sseCancelToken;
   StreamSubscription<String>? _sseSubscription;
+  Timer? _reconnectTimer;
+  int _reconnectAttempt = 0;
+  bool _disposed = false;
 
   @override
   Future<int> build() async {
-    ref.onDispose(_closeSse);
+    _disposed = false;
+    ref.onDispose(() {
+      _disposed = true;
+      _closeSse();
+    });
+
+    ref.listen<NetworkConnectionState>(networkStatusProvider, (prev, next) {
+      if (prev == NetworkConnectionState.offline &&
+          next != NetworkConnectionState.offline &&
+          ref.read(authControllerProvider).isAuthenticated) {
+        _reconnectAttempt = 0;
+        unawaited(_connectSse());
+        unawaited(refresh());
+      }
+    });
 
     final authState = ref.watch(authControllerProvider);
     if (!authState.isAuthenticated) {
@@ -99,6 +122,7 @@ class UnreadNotificationCountNotifier extends AsyncNotifier<int> {
     }
 
     final count = await ref.watch(notificationApiProvider).getUnreadCount();
+    _reconnectAttempt = 0;
     unawaited(_connectSse());
     return count;
   }
@@ -114,10 +138,39 @@ class UnreadNotificationCountNotifier extends AsyncNotifier<int> {
     );
   }
 
+  /// Parses an SSE `data:` line into a [NotificationModel] when valid JSON.
+  static NotificationModel? parseSsePayload(String rawDataLine) {
+    final payloadText = rawDataLine.replaceFirst(RegExp(r'^data:\s*'), '').trim();
+    if (payloadText.isEmpty || payloadText == '[DONE]') {
+      return null;
+    }
+    try {
+      final decoded = jsonDecode(payloadText);
+      if (decoded is Map<String, dynamic>) {
+        final inner = decoded['data'] is Map<String, dynamic>
+            ? decoded['data'] as Map<String, dynamic>
+            : decoded;
+        final title = inner['title']?.toString() ?? '';
+        final body = inner['body']?.toString() ?? '';
+        if (title.isEmpty && body.isEmpty) {
+          return null;
+        }
+        return NotificationModel.fromJson(inner);
+      }
+    } catch (_) {
+      // Ignore heartbeat / non-JSON SSE frames.
+    }
+    return null;
+  }
+
   Future<void> _connectSse() async {
+    if (_disposed || !ref.read(authControllerProvider).isAuthenticated) {
+      return;
+    }
     _closeSse();
+
     final token = await ref.read(tokenStorageProvider).getAccessToken();
-    if (token == null || token.isEmpty) {
+    if (token == null || token.isEmpty || _disposed) {
       return;
     }
 
@@ -143,9 +196,11 @@ class UnreadNotificationCountNotifier extends AsyncNotifier<int> {
         options: Options(responseType: ResponseType.stream),
       );
       final stream = response.data?.stream;
-      if (stream == null) {
+      if (stream == null || _disposed) {
         return;
       }
+
+      _reconnectAttempt = 0;
 
       _sseSubscription = stream
           .cast<List<int>>()
@@ -153,21 +208,48 @@ class UnreadNotificationCountNotifier extends AsyncNotifier<int> {
           .transform(const LineSplitter())
           .listen(
         (line) {
-          if (line.startsWith('data:')) {
-            final current = state.valueOrNull ?? 0;
-            state = AsyncValue.data(current + 1);
+          if (!line.startsWith('data:')) {
+            return;
+          }
+          final current = state.valueOrNull ?? 0;
+          state = AsyncValue.data(current + 1);
+
+          final parsed = parseSsePayload(line);
+          if (parsed != null) {
+            ref.read(incomingNotificationProvider.notifier).state = parsed;
+            ref.invalidate(notificationsListProvider(false));
+            ref.invalidate(notificationsListProvider(true));
+            if (parsed.isNewMessage) {
+              ref.invalidate(unreadChatCountProvider);
+            }
           }
         },
-        onError: (_) {
-          // Silently ignore transient SSE disconnects; REST refresh remains authoritative.
-        },
+        onError: (_) => _scheduleReconnect(),
+        onDone: _scheduleReconnect,
       );
     } catch (_) {
-      // Ignore SSE startup failure when offline or backend stream is unavailable.
+      _scheduleReconnect();
     }
   }
 
+  void _scheduleReconnect() {
+    if (_disposed || !ref.read(authControllerProvider).isAuthenticated) {
+      return;
+    }
+    if (ref.read(networkStatusProvider) == NetworkConnectionState.offline) {
+      return;
+    }
+    _reconnectTimer?.cancel();
+    final delaySeconds = (3 * (1 << _reconnectAttempt)).clamp(3, 30);
+    _reconnectAttempt = (_reconnectAttempt + 1).clamp(0, 4);
+    _reconnectTimer = Timer(Duration(seconds: delaySeconds), () {
+      unawaited(_connectSse());
+    });
+  }
+
   void _closeSse() {
+    _reconnectTimer?.cancel();
+    _reconnectTimer = null;
     _sseSubscription?.cancel();
     _sseSubscription = null;
     _sseCancelToken?.cancel();

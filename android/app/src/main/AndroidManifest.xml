@@ -1,6 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <application
         android:label="ocop_trust_mobile"
         android:name="${applicationName}"
@@ -22,9 +23,40 @@
               android:name="io.flutter.embedding.android.NormalTheme"
               android:resource="@style/NormalTheme"
               />
+            <meta-data
+              android:name="flutter_deeplinking_enabled"
+              android:value="true"
+              />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <!-- Android App Links for OCOP-Trust public web URLs -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="www.ocop-trust.online" android:pathPrefix="/products/" />
+                <data android:scheme="https" android:host="www.ocop-trust.online" android:pathPrefix="/shops/" />
+                <data android:scheme="https" android:host="www.ocop-trust.online" android:pathPrefix="/traceability/" />
+                <data android:scheme="https" android:host="www.ocop-trust.online" android:pathPrefix="/orders/" />
+                <data android:scheme="https" android:host="www.ocop-trust.online" android:pathPrefix="/vouchers" />
+                <data android:scheme="https" android:host="www.ocop-trust.online" android:pathPrefix="/ocop-map" />
+                <data android:scheme="https" android:host="www.ocop-trust.online" android:pathPrefix="/seller/onboarding" />
+                <data android:scheme="https" android:host="ocop-trust.online" android:pathPrefix="/products/" />
+                <data android:scheme="https" android:host="ocop-trust.online" android:pathPrefix="/shops/" />
+                <data android:scheme="https" android:host="ocop-trust.online" android:pathPrefix="/traceability/" />
+                <data android:scheme="https" android:host="ocop-trust.online" android:pathPrefix="/orders/" />
+                <data android:scheme="https" android:host="ocop-trust.online" android:pathPrefix="/vouchers" />
+                <data android:scheme="https" android:host="ocop-trust.online" android:pathPrefix="/ocop-map" />
+                <data android:scheme="https" android:host="ocop-trust.online" android:pathPrefix="/seller/onboarding" />
+            </intent-filter>
+            <!-- Custom URI scheme fallback (e.g. ocoptrust://products/123) -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="ocoptrust" />
             </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.

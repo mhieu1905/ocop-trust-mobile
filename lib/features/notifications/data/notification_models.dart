@@ -22,6 +22,9 @@ class NotificationModel {
   bool get isBatchRecallAlert =>
       metadata['eventType']?.toString() == 'BATCH_RECALLED';
 
+  /// True when the notification represents a new Buyer-Seller chat message.
+  bool get isNewMessage => type.toUpperCase() == 'NEW_MESSAGE';
+
   String? get orderId {
     final val = metadata['orderId']?.toString();
     return (val != null && val.isNotEmpty) ? val : null;
@@ -30,6 +33,25 @@ class NotificationModel {
   String? get batchHash {
     final val = metadata['batchHash']?.toString();
     return (val != null && val.isNotEmpty) ? val : null;
+  }
+
+  String? get conversationId {
+    final val = metadata['conversationId']?.toString();
+    return (val != null && val.isNotEmpty) ? val : null;
+  }
+
+  /// Resolves the best in-app route when a user taps this notification banner.
+  String get targetRoute {
+    if (isBatchRecallAlert && batchHash != null) {
+      return '/traceability/batch/$batchHash';
+    }
+    if (isNewMessage) {
+      return conversationId != null ? '/chats/$conversationId' : '/chats';
+    }
+    if (orderId != null) {
+      return '/orders/$orderId';
+    }
+    return '/notifications';
   }
 
   factory NotificationModel.fromJson(Map<String, dynamic> json) {

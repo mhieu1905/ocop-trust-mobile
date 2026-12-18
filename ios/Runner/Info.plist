@@ -53,6 +53,23 @@
 	<string>OCOP-Trust cần quyền camera để quét mã QR truy xuất nguồn gốc nông sản.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>OCOP-Trust cần quyền thư viện ảnh để tải ảnh đại diện, ảnh đánh giá và bằng chứng khiếu nại.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>OCOP-Trust sử dụng Face ID để bảo vệ thông tin tài khoản ngân hàng và thao tác bảo mật.</string>
+	<key>FlutterDeepLinkingEnabled</key>
+	<true/>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>com.ocoptrust.ocop_trust_mobile</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>ocoptrust</string>
+			</array>
+		</dict>
+	</array>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>

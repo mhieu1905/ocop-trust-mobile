@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../app/theme/app_colors.dart';
+import '../../../core/security/biometric_guard_service.dart';
 import '../../../shared/widgets/surface_card.dart';
 import 'auth_controller.dart';
 
@@ -34,6 +35,23 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) {
+      return;
+    }
+
+    final authResult = await ref
+        .read(biometricGuardServiceProvider)
+        .verifySensitiveActionIfEnabled(
+          localizedReason: 'Xác thực sinh trắc học để đổi mật khẩu tài khoản',
+        );
+    if (!authResult.success) {
+      if (mounted && authResult.message != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(authResult.message!),
+            backgroundColor: AppColors.statusDanger,
+          ),
+        );
+      }
       return;
     }
 

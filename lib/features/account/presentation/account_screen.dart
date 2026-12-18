@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../app/theme/app_colors.dart';
+import '../../../core/security/biometric_guard_service.dart';
 import '../../../shared/widgets/surface_card.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../chat/data/chat_api.dart';
@@ -21,6 +22,8 @@ class AccountScreen extends ConsumerWidget {
         ref.watch(unreadNotificationCountProvider).valueOrNull ?? 0;
     final unreadChatCount =
         ref.watch(unreadChatCountProvider).valueOrNull ?? 0;
+    final biometricEnabled =
+        ref.watch(biometricGuardControllerProvider).valueOrNull ?? false;
 
     return Scaffold(
       backgroundColor: AppColors.surfaceCanvas,
@@ -382,6 +385,34 @@ class AccountScreen extends ConsumerWidget {
                             },
                           ),
                           const Divider(height: 1, indent: 64),
+                          _AccountSwitchRow(
+                            icon: Icons.fingerprint_rounded,
+                            iconBg: AppColors.brandPrimarySoft,
+                            iconColor: AppColors.brandPrimary,
+                            title: 'Bảo vệ sinh trắc học',
+                            subtitle: 'Vân tay / Face ID cho ngân hàng & mật khẩu',
+                            value: biometricEnabled,
+                            onChanged: (nextValue) async {
+                              final result = await ref
+                                  .read(
+                                    biometricGuardControllerProvider.notifier,
+                                  )
+                                  .setGuardEnabled(nextValue);
+                              if (context.mounted &&
+                                  result.message != null &&
+                                  result.message!.isNotEmpty) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(result.message!),
+                                    backgroundColor: result.success
+                                        ? null
+                                        : AppColors.statusDanger,
+                                  ),
+                                );
+                              }
+                            },
+                          ),
+                          const Divider(height: 1, indent: 64),
                         ],
                         _AccountMenuRow(
                           icon: Icons.confirmation_number_outlined,
@@ -561,6 +592,75 @@ class _AccountMenuRow extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _AccountSwitchRow extends StatelessWidget {
+  const _AccountSwitchRow({
+    required this.icon,
+    required this.iconBg,
+    required this.iconColor,
+    required this.title,
+    required this.subtitle,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final IconData icon;
+  final Color iconBg;
+  final Color iconColor;
+  final String title;
+  final String subtitle;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      child: Row(
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: iconBg,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, color: iconColor, size: 20),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Switch.adaptive(
+            value: value,
+            activeTrackColor: AppColors.brandPrimary,
+            onChanged: onChanged,
+          ),
+        ],
       ),
     );
   }

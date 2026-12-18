@@ -100,3 +100,12 @@
 - **Kho ưu đãi & Voucher OCOP (`/vouchers`):** Màn hình độc lập tải `GET /vouchers/available`, lọc theo nhóm (`Tất cả`, `Freeship`, `Voucher Sàn`, `Voucher Shop`), sao chép mã nhanh và chuyển thẳng sang giỏ hàng.
 - **Quét QR từ ảnh thư viện & Lịch sử quét (`QrScannerScreen` + `ScanHistoryStorage`):** Chọn ảnh QR từ thư viện ảnh phân tích bằng `MobileScannerController.analyzeImage`, lưu tối đa 20 lượt quét gần nhất cục bộ trên thiết bị và tự động đồng bộ tên sản phẩm/mã lô sau khi xác thực.
 - **Chia sẻ chứng thư & liên kết (`ShareHelper`):** BottomSheet chia sẻ liên kết công khai (sao chép link, sao chép tin nhắn đầy đủ, mở trình duyệt) gắn trực tiếp trên màn hình kết quả truy xuất sản phẩm & lô sản xuất.
+
+---
+
+## 9. Đợt 11 (Nhóm 2 Native Mobile) — Deep Linking, Offline Recovery, Live Notification Banner & Sinh Trắc Học
+
+- **Deep Linking (`AndroidManifest.xml`, `Info.plist`, `DeepLinkParser`, `router.dart`):** Cấu hình Android App Links (`https://www.ocop-trust.online`, `https://ocop-trust.online`), iOS Universal Links & custom scheme `ocoptrust://`, tự động chuyển hướng `/traceability/verify/:hash` → `/traceability/:hash` và màn hình fallback an toàn cho liên kết lỗi.
+- **Trạng thái mất mạng & Tự khôi phục (`NetworkStatusNotifier`, `OfflineConnectivityBanner`):** Móc trực tiếp vào `ApiClient` interceptor để phát hiện mất kết nối tức thì, hiện banner toàn ứng dụng với nút **Thử lại**, tự thăm dò khôi phục định kỳ khi offline và tự ẩn sau khi kết nối lại.
+- **Thông báo nổi thời gian thực toàn ứng dụng (`UnreadNotificationCountNotifier`, `InAppNotificationBanner`):** Nâng cấp luồng SSE `GET /notifications/stream` tự động parse `NotificationModel`, tự reconnect với exponential backoff khi rớt mạng/có mạng trở lại, hiển thị floating banner toàn app (giao diện đỏ khẩn cấp cho `BATCH_RECALLED`) và chạm điều hướng thẳng tới đúng màn hình đích.
+- **Bảo vệ sinh trắc học (`local_auth`, `BiometricGuardService`, `MainActivity` → `FlutterFragmentActivity`):** Bổ sung công tắc bật/tắt **Vân tay / Face ID** trên `AccountScreen` và yêu cầu xác thực sinh trắc học (khi người dùng bật) trước khi cập nhật tài khoản ngân hàng hoàn tiền (`EditProfileScreen`) hoặc đổi mật khẩu (`ChangePasswordScreen`).

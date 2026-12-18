@@ -1,5 +1,7 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../core/navigation/deep_link_parser.dart';
 import '../features/account/presentation/account_screen.dart';
 import '../features/account/presentation/address_book_screen.dart';
 import '../features/account/presentation/edit_profile_screen.dart';
@@ -33,10 +35,39 @@ import '../features/traceability/presentation/traceability_result_screen.dart';
 import '../features/vouchers/presentation/voucher_hub_screen.dart';
 import '../shared/widgets/app_shell.dart';
 
-/// Application GoRouter configuration with a 5-tab persistent Consumer shell.
+/// Application GoRouter configuration with a 5-tab persistent Consumer shell
+/// and Deep Linking support for OCOP-Trust web & `ocoptrust://` URIs.
 final appRouterProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     initialLocation: '/',
+    redirect: (context, state) {
+      return DeepLinkParser.resolveRedirectPath(state.uri);
+    },
+    errorBuilder: (context, state) => Scaffold(
+      appBar: AppBar(title: const Text('Không tìm thấy trang')),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.link_off_rounded, size: 48),
+              const SizedBox(height: 12),
+              const Text(
+                'Liên kết không tồn tại hoặc đã hết hiệu lực.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 16),
+              ElevatedButton(
+                onPressed: () => context.go('/'),
+                child: const Text('Về Trang chủ OCOP-Trust'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
     routes: [
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
@@ -129,6 +160,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           return FavoritesScreen(
             initialTabIndex: tab == 'shops' ? 1 : 0,
           );
+        },
+      ),
+      GoRoute(
+        path: '/traceability/verify/:hash',
+        redirect: (context, state) {
+          final hash = state.pathParameters['hash'] ?? '';
+          return '/traceability/${hash.toLowerCase()}';
         },
       ),
       GoRoute(

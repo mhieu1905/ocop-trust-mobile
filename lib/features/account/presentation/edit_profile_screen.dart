@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../core/media/media_upload_service.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../core/security/biometric_guard_service.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../../shared/widgets/surface_card.dart';
 import '../../auth/presentation/auth_controller.dart';
@@ -122,6 +123,29 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) {
       return;
+    }
+
+    final hasBankFields = _bankNameController.text.trim().isNotEmpty ||
+        _bankAccountNumberController.text.trim().isNotEmpty ||
+        _bankAccountNameController.text.trim().isNotEmpty;
+    if (hasBankFields) {
+      final authResult = await ref
+          .read(biometricGuardServiceProvider)
+          .verifySensitiveActionIfEnabled(
+            localizedReason:
+                'Xác thực sinh trắc học để lưu thông tin ngân hàng hoàn tiền',
+          );
+      if (!authResult.success) {
+        if (mounted && authResult.message != null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(authResult.message!),
+              backgroundColor: AppColors.statusDanger,
+            ),
+          );
+        }
+        return;
+      }
     }
 
     setState(() => _isSaving = true);

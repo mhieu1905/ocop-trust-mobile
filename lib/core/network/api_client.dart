@@ -6,6 +6,7 @@ import '../storage/token_storage.dart';
 import 'api_envelope.dart';
 import 'api_exception.dart';
 import 'auth_interceptor.dart';
+import 'network_status_provider.dart';
 
 /// Broadcasts session expiration events so auth state resets cleanly.
 final sessionExpiredCounterProvider = StateProvider<int>((ref) => 0);
@@ -185,6 +186,24 @@ final apiClientProvider = Provider<ApiClient>((ref) {
 
   final dio = Dio(baseOptions);
   final refreshDio = Dio(baseOptions);
+
+  dio.interceptors.add(
+    InterceptorsWrapper(
+      onResponse: (response, handler) {
+        ref.read(networkStatusProvider.notifier).reportNetworkSuccess();
+        handler.next(response);
+      },
+      onError: (error, handler) {
+        if (error.type == DioExceptionType.connectionError ||
+            error.type == DioExceptionType.connectionTimeout) {
+          ref.read(networkStatusProvider.notifier).reportNetworkFailure();
+        } else if (error.response != null) {
+          ref.read(networkStatusProvider.notifier).reportNetworkSuccess();
+        }
+        handler.next(error);
+      },
+    ),
+  );
 
   dio.interceptors.add(
     AuthInterceptor(
