@@ -1,24 +1,30 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import '../../../app/theme/app_colors.dart';
+import '../../../core/utils/formatters.dart';
+import '../data/scan_history_storage.dart';
 import '../data/traceability_api.dart';
 
 /// Live QR scanner wired to `/traceability/:hash` and `/traceability/batch/:hash`
-/// with torch toggle, corner viewfinder overlay, and manual SHA-256 lookup.
-class QrScannerScreen extends StatefulWidget {
+/// with torch toggle, gallery QR decoding, local scan history, and manual lookup.
+class QrScannerScreen extends ConsumerStatefulWidget {
   const QrScannerScreen({super.key});
 
   @override
-  State<QrScannerScreen> createState() => _QrScannerScreenState();
+  ConsumerState<QrScannerScreen> createState() => _QrScannerScreenState();
 }
 
-class _QrScannerScreenState extends State<QrScannerScreen> {
+class _QrScannerScreenState extends ConsumerState<QrScannerScreen> {
   final MobileScannerController _scannerController = MobileScannerController(
     detectionSpeed: DetectionSpeed.noDuplicates,
   );
+  final ImagePicker _imagePicker = ImagePicker();
   bool _isNavigating = false;
+  bool _isAnalyzingGallery = false;
   bool _torchEnabled = false;
 
   @override
@@ -27,8 +33,25 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
     super.dispose();
   }
 
+  Future<void> _navigateToTarget(ParsedTraceabilityQrTarget target) async {
+    await HapticFeedback.mediumImpact();
+    await ref.read(scanHistoryControllerProvider.notifier).recordScan(
+          hash: target.hash,
+          isBatch: target.isBatch,
+        );
+    setState(() => _isNavigating = true);
+    await _scannerController.stop();
+    if (mounted) {
+      await context.push(target.routePath);
+    }
+    if (mounted) {
+      setState(() => _isNavigating = false);
+      await _scannerController.start();
+    }
+  }
+
   Future<void> _handleBarcodeDetect(BarcodeCapture capture) async {
-    if (_isNavigating) {
+    if (_isNavigating || _isAnalyzingGallery) {
       return;
     }
 
@@ -52,17 +75,257 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
         return;
       }
 
-      await HapticFeedback.mediumImpact();
-      setState(() => _isNavigating = true);
-      await _scannerController.stop();
-      if (mounted) {
-        await context.push(target.routePath);
-      }
-      if (mounted) {
-        setState(() => _isNavigating = false);
-        await _scannerController.start();
-      }
+      await _navigateToTarget(target);
       return;
+    }
+  }
+
+  Future<void> _scanFromGallery() async {
+    if (_isNavigating || _isAnalyzingGallery) {
+      return;
+    }
+
+    final picked = await _imagePicker.pickImage(source: ImageSource.gallery);
+    if (picked == null || !mounted) {
+      return;
+    }
+
+    setState(() => _isAnalyzingGallery = true);
+    try {
+      final capture = await _scannerController.analyzeImage(picked.path);
+      if (!mounted) {
+        return;
+      }
+      if (capture == null || capture.barcodes.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Không tìm thấy mã QR nào trong ảnh đã chọn.'),
+            backgroundColor: AppColors.statusDanger,
+          ),
+        );
+        return;
+      }
+
+      ParsedTraceabilityQrTarget? matchedTarget;
+      for (final barcode in capture.barcodes) {
+        final raw = barcode.rawValue;
+        if (raw == null || raw.isEmpty) {
+          continue;
+        }
+        matchedTarget = TraceabilityApi.parseQrTarget(raw);
+        if (matchedTarget != null) {
+          break;
+        }
+      }
+
+      if (matchedTarget == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Ảnh có mã QR nhưng không phải mã truy xuất nguồn gốc OCOP-Trust.',
+            ),
+            backgroundColor: AppColors.statusDanger,
+          ),
+        );
+        return;
+      }
+
+      await _navigateToTarget(matchedTarget);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Không thể phân tích mã QR từ ảnh này. Vui lòng thử ảnh rõ nét hơn.'),
+            backgroundColor: AppColors.statusDanger,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isAnalyzingGallery = false);
+      }
+    }
+  }
+
+  Future<void> _openHistorySheet() async {
+    final selected = await showModalBottomSheet<ScanHistoryItem>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (sheetContext) {
+        return Consumer(
+          builder: (context, ref, _) {
+            final historyAsync = ref.watch(scanHistoryControllerProvider);
+            final items = historyAsync.valueOrNull ?? const <ScanHistoryItem>[];
+
+            return SizedBox(
+              height: MediaQuery.of(context).size.height * 0.65,
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 8, 10, 8),
+                    child: Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            'Lịch sử quét tem OCOP',
+                            style: TextStyle(
+                              fontSize: 16.5,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                        ),
+                        if (items.isNotEmpty)
+                          TextButton(
+                            onPressed: () async {
+                              await ref
+                                  .read(scanHistoryControllerProvider.notifier)
+                                  .clearAll();
+                            },
+                            child: const Text(
+                              'Xóa tất cả',
+                              style: TextStyle(color: AppColors.statusDanger),
+                            ),
+                          ),
+                        IconButton(
+                          onPressed: () => Navigator.of(sheetContext).pop(),
+                          icon: const Icon(Icons.close_rounded),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Divider(height: 1),
+                  Expanded(
+                    child: historyAsync.when(
+                      loading: () => const Center(
+                        child: CircularProgressIndicator(),
+                      ),
+                      error: (_, __) => const Center(
+                        child: Text(
+                          'Không thể tải lịch sử quét.',
+                          style: TextStyle(color: AppColors.textSecondary),
+                        ),
+                      ),
+                      data: (historyItems) {
+                        if (historyItems.isEmpty) {
+                          return const Center(
+                            child: Padding(
+                              padding: EdgeInsets.all(24),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.qr_code_scanner_rounded,
+                                    size: 42,
+                                    color: AppColors.textMuted,
+                                  ),
+                                  SizedBox(height: 10),
+                                  Text(
+                                    'Chưa có lịch sử quét nào',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 15,
+                                    ),
+                                  ),
+                                  SizedBox(height: 4),
+                                  Text(
+                                    'Các tem sản phẩm và lô sản xuất OCOP bạn đã kiểm tra sẽ được lưu tại đây.',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      color: AppColors.textSecondary,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        }
+
+                        return ListView.separated(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          itemCount: historyItems.length,
+                          separatorBuilder: (_, __) =>
+                              const Divider(height: 1, indent: 68),
+                          itemBuilder: (context, index) {
+                            final item = historyItems[index];
+                            final isVerified = item.verified;
+                            return ListTile(
+                              leading: Container(
+                                width: 42,
+                                height: 42,
+                                decoration: BoxDecoration(
+                                  color: isVerified == false
+                                      ? AppColors.statusDangerSoft
+                                      : AppColors.brandPrimarySoft,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Icon(
+                                  item.isBatch
+                                      ? Icons.inventory_2_outlined
+                                      : Icons.verified_outlined,
+                                  color: isVerified == false
+                                      ? AppColors.statusDanger
+                                      : AppColors.brandPrimary,
+                                  size: 20,
+                                ),
+                              ),
+                              title: Text(
+                                (item.title != null && item.title!.isNotEmpty)
+                                    ? item.title!
+                                    : (item.isBatch
+                                        ? 'Lô sản xuất OCOP'
+                                        : 'Hồ sơ sản phẩm OCOP'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 14,
+                                ),
+                              ),
+                              subtitle: Text(
+                                '${item.subtitle != null && item.subtitle!.isNotEmpty ? '${item.subtitle!} • ' : ''}${item.shortHash} • ${AppFormatters.formatDate(item.scannedAt)}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                              trailing: IconButton(
+                                tooltip: 'Xóa mục này',
+                                onPressed: () => ref
+                                    .read(scanHistoryControllerProvider.notifier)
+                                    .removeItem(item),
+                                icon: const Icon(
+                                  Icons.delete_outline_rounded,
+                                  size: 19,
+                                  color: AppColors.textMuted,
+                                ),
+                              ),
+                              onTap: () => Navigator.of(sheetContext).pop(item),
+                            );
+                          },
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+
+    if (selected != null && mounted) {
+      await _navigateToTarget(
+        ParsedTraceabilityQrTarget(
+          hash: selected.hash,
+          isBatch: selected.isBatch,
+        ),
+      );
     }
   }
 
@@ -158,13 +421,15 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
 
     controller.dispose();
     if (enteredTarget != null && mounted) {
-      await context.push(enteredTarget.routePath);
+      await _navigateToTarget(enteredTarget);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final topPadding = MediaQuery.of(context).padding.top;
+    final historyCount =
+        ref.watch(scanHistoryControllerProvider).valueOrNull?.length ?? 0;
 
     return Scaffold(
       backgroundColor: Colors.black,
@@ -221,6 +486,13 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
                 ),
                 const SizedBox(width: 8),
                 _OverlayIconButton(
+                  icon: Icons.history_rounded,
+                  tooltip: 'Lịch sử quét ($historyCount)',
+                  badgeCount: historyCount,
+                  onTap: _openHistorySheet,
+                ),
+                const SizedBox(width: 8),
+                _OverlayIconButton(
                   icon: Icons.keyboard_alt_outlined,
                   tooltip: 'Nhập mã thủ công',
                   onTap: _openManualLookupDialog,
@@ -235,7 +507,7 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
             child: Container(
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
               decoration: BoxDecoration(
-                color: const Color(0xFF0F172A).withValues(alpha: 0.82),
+                color: const Color(0xFF0F172A).withValues(alpha: 0.84),
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(
                   color: Colors.white.withValues(alpha: 0.14),
@@ -266,21 +538,58 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 10),
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.white,
-                        side: BorderSide(
-                          color: Colors.white.withValues(alpha: 0.3),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: Colors.white,
+                            side: BorderSide(
+                              color: Colors.white.withValues(alpha: 0.32),
+                            ),
+                            minimumSize: const Size(0, 42),
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                          ),
+                          onPressed:
+                              _isAnalyzingGallery ? null : _scanFromGallery,
+                          icon: _isAnalyzingGallery
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Icon(
+                                  Icons.photo_library_outlined,
+                                  size: 18,
+                                ),
+                          label: Text(
+                            _isAnalyzingGallery
+                                ? 'Đang quét...'
+                                : 'Chọn ảnh QR',
+                          ),
                         ),
-                        minimumSize: const Size.fromHeight(42),
                       ),
-                      onPressed: _openManualLookupDialog,
-                      icon: const Icon(Icons.edit_note_rounded, size: 18),
-                      label: const Text('Hoặc nhập mã SHA-256 thủ công'),
-                    ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: Colors.white,
+                            side: BorderSide(
+                              color: Colors.white.withValues(alpha: 0.32),
+                            ),
+                            minimumSize: const Size(0, 42),
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                          ),
+                          onPressed: _openManualLookupDialog,
+                          icon: const Icon(Icons.edit_note_rounded, size: 18),
+                          label: const Text('Nhập SHA-256'),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -298,37 +607,64 @@ class _OverlayIconButton extends StatelessWidget {
     required this.tooltip,
     required this.onTap,
     this.active = false,
+    this.badgeCount = 0,
   });
 
   final IconData icon;
   final String tooltip;
   final VoidCallback onTap;
   final bool active;
+  final int badgeCount;
 
   @override
   Widget build(BuildContext context) {
     return Tooltip(
       message: tooltip,
-      child: Material(
-        color: active
-            ? AppColors.brandPrimary
-            : Colors.black.withValues(alpha: 0.48),
-        shape: const CircleBorder(),
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: onTap,
-          child: Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.2),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Material(
+            color: active
+                ? AppColors.brandPrimary
+                : Colors.black.withValues(alpha: 0.48),
+            shape: const CircleBorder(),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: onTap,
+              child: Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.2),
+                  ),
+                ),
+                child: Icon(icon, color: Colors.white, size: 20),
               ),
             ),
-            child: Icon(icon, color: Colors.white, size: 20),
           ),
-        ),
+          if (badgeCount > 0)
+            Positioned(
+              right: -2,
+              top: -2,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                decoration: BoxDecoration(
+                  color: AppColors.brandGold,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  badgeCount > 9 ? '9+' : '$badgeCount',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

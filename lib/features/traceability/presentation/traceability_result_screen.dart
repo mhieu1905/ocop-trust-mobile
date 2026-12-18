@@ -7,9 +7,11 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../shared/utils/share_helper.dart';
 import '../../../shared/widgets/ocop_star_badge.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../../shared/widgets/surface_card.dart';
+import '../data/scan_history_storage.dart';
 import '../data/traceability_api.dart';
 
 /// SHA-256 & Blockchain v2 product origin verification result screen
@@ -49,6 +51,21 @@ class TraceabilityResultScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final verificationAsync = ref.watch(traceabilityVerificationProvider(hash));
+
+    ref.listen(traceabilityVerificationProvider(hash), (_, next) {
+      next.whenData((result) {
+        final isRevoked =
+            result.onChainStatus == 'REVOKED' || result.revokedAt != null;
+        final isValid = result.verified && !isRevoked && !result.certificate.expired;
+        ref.read(scanHistoryControllerProvider.notifier).recordScan(
+              hash: hash,
+              isBatch: false,
+              title: result.product.name,
+              subtitle: result.product.originProvince,
+              verified: isValid,
+            );
+      });
+    });
 
     return Scaffold(
       backgroundColor: AppColors.surfaceCanvas,
@@ -141,7 +158,22 @@ class TraceabilityResultScreen extends ConsumerWidget {
                               ),
                             ),
                           ),
-                          const SizedBox(width: 48),
+                          IconButton(
+                            tooltip: 'Chia sẻ chứng thư',
+                            onPressed: () => ShareHelper.showShareLinkSheet(
+                              context,
+                              title:
+                                  'Chứng thư OCOP: ${result.product.name}',
+                              subtitle:
+                                  'Xuất xứ ${result.product.originProvince} • OCOP ${result.product.ocopStar}★',
+                              url: ShareHelper.productTraceabilityUrl(hash),
+                              sheetHeading: 'Chia sẻ chứng thư nguồn gốc',
+                            ),
+                            icon: const Icon(
+                              Icons.share_outlined,
+                              color: Colors.white,
+                            ),
+                          ),
                         ],
                       ),
                     ),

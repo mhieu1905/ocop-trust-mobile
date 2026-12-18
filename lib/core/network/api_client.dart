@@ -101,6 +101,22 @@ class ApiClient {
     }
   }
 
+  Future<ApiEnvelope<T>> put<T>(
+    String path, {
+    Object? data,
+    required T Function(Object? rawData) parser,
+  }) async {
+    try {
+      final response = await _dio.put<Map<String, dynamic>>(
+        path,
+        data: data,
+      );
+      return ApiEnvelope.fromJson(response.data ?? <String, dynamic>{}, parser);
+    } on DioException catch (error) {
+      throw ApiException.fromDioException(error);
+    }
+  }
+
   Future<ApiEnvelope<T>> delete<T>(
     String path, {
     Object? data,

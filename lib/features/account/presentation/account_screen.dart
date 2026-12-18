@@ -384,6 +384,14 @@ class AccountScreen extends ConsumerWidget {
                           const Divider(height: 1, indent: 64),
                         ],
                         _AccountMenuRow(
+                          icon: Icons.confirmation_number_outlined,
+                          iconBg: AppColors.brandGoldSoft,
+                          iconColor: AppColors.brandGoldDark,
+                          title: 'Kho ưu đãi & Voucher OCOP',
+                          onTap: () => context.push('/vouchers'),
+                        ),
+                        const Divider(height: 1, indent: 64),
+                        _AccountMenuRow(
                           icon: Icons.auto_awesome_rounded,
                           iconBg: AppColors.brandGoldSoft,
                           iconColor: AppColors.brandGoldDark,
@@ -396,6 +404,14 @@ class AccountScreen extends ConsumerWidget {
                           onTap: () => context.push('/assistant'),
                         ),
                         if (user != null) ...[
+                          const Divider(height: 1, indent: 64),
+                          _AccountMenuRow(
+                            icon: Icons.store_mall_directory_outlined,
+                            iconBg: AppColors.brandPrimarySoft,
+                            iconColor: AppColors.brandPrimary,
+                            title: 'Đăng ký mở gian hàng OCOP',
+                            onTap: () => context.push('/seller/onboarding'),
+                          ),
                           const Divider(height: 1, indent: 64),
                           _AccountMenuRow(
                             icon: Icons.verified_user_outlined,

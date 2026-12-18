@@ -24,11 +24,13 @@ import '../features/ocop_map/presentation/ocop_map_screen.dart';
 import '../features/orders/presentation/order_detail_screen.dart';
 import '../features/orders/presentation/orders_screen.dart';
 import '../features/reviews/presentation/my_reviews_screen.dart';
+import '../features/seller_onboarding/presentation/seller_onboarding_screen.dart';
 import '../features/shop/presentation/favorites_screen.dart';
 import '../features/shop/presentation/shop_storefront_screen.dart';
 import '../features/traceability/presentation/batch_traceability_result_screen.dart';
 import '../features/traceability/presentation/qr_scanner_screen.dart';
 import '../features/traceability/presentation/traceability_result_screen.dart';
+import '../features/vouchers/presentation/voucher_hub_screen.dart';
 import '../shared/widgets/app_shell.dart';
 
 /// Application GoRouter configuration with a 5-tab persistent Consumer shell.
@@ -210,6 +212,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/ocop-map',
         builder: (context, state) => const OcopMapScreen(),
+      ),
+      GoRoute(
+        path: '/vouchers',
+        builder: (context, state) => const VoucherHubScreen(),
+      ),
+      GoRoute(
+        path: '/seller/onboarding',
+        builder: (context, state) => const SellerOnboardingScreen(),
       ),
     ],
   );

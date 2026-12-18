@@ -38,6 +38,7 @@
 | 13 | Gợi Ý Thông Minh (`pgvector`), Lịch Sử AI & Đánh Giá Của Tôi | `/`, `/products/:id`, `/assistant`, `/reviews` | `GET /recommendations/for-you`, `/recommendations/products/:id/similar`, `/recommendations/products/:id/bought-together`, `GET/DELETE /chatbot/sessions*`, `GET /me/reviews/pending`, `GET /me/reviews`, `PATCH /reviews/:id` | ✅ Done (Đợt 7) |
 | 14 | Nhắn Tin Trực Tiếp Buyer ↔ Seller (Chat 1-1) | `/chats`, `/chats/:id` | `POST/GET /conversations`, `GET /conversations/unread-count`, `GET/POST /conversations/:id/messages` (polling `?after=`), `PATCH /conversations/:id/read`, `MediaPurpose.CHAT` | ✅ Done (Đợt 8) |
 | 15 | Bản Đồ Nông Sản OCOP Việt Nam 34 Tỉnh/Thành Tương Tác | `/ocop-map` | `GET /ocop-map/summary`, `GET /products?provinceCode=...` | ✅ Done (Đợt 9) |
+| 16 | Đăng Ký Gian Hàng OCOP (`Seller Onboarding`), Kho Voucher Độc Lập, QR Gallery/Lịch Sử & Chia Sẻ | `/seller/onboarding`, `/vouchers`, `/scan` | `GET /seller/status`, `POST /seller/register`, `PUT /seller/application`, `GET /vouchers/available`, `MediaPurpose.BUSINESS_LICENSE` | ✅ Done (Đợt 10 — Nhóm 1) |
 
 ---
 
@@ -88,6 +89,14 @@
 - **Trang chủ:** Thu gọn banner và dùng ảnh từ sản phẩm nổi bật. Đưa một hàng sản phẩm lên ngay sau banner, giữ bộ lọc sao khi mở danh mục và đưa bản đồ xuống dưới phần khám phá. Bỏ các thẻ ưu đãi cố định. Các voucher thực tế tiếp tục được chọn trong luồng thanh toán.
 - **Danh mục và thẻ sản phẩm:** Mở bàn phím khi vào từ ô tìm kiếm Trang chủ. Dùng nhãn tìm kiếm ngắn, hiển thị trọn giá bán và cho giá gốc xuống dòng khi cần. Dùng chung kích thước thẻ theo cỡ chữ, giảm bóng và mở rộng vùng chạm thêm nhanh.
 - **Thanh điều hướng và chi tiết:** Hiển thị nhãn cho cả năm mục, đặt Quét QR ở giữa và giảm viền, bóng trang trí. Đưa cụm tên, giá và quy cách lên ngay dưới ảnh, đặt dải cam kết bên dưới và làm rõ số lượng còn hàng.
-
 - **Chi tiết sản phẩm:** Đặt bộ ảnh trong khung bo góc cùng lề ngang với các thẻ thông tin. Giữ thanh quay lại, yêu thích và giỏ hàng khi cuộn. Hiển thị tối đa bốn dòng cho mô tả và câu chuyện nguồn gốc, kèm nút **Đọc thêm / Thu gọn** khi nội dung vượt giới hạn.
 - **Thanh toán:** Đọc trường `estimatedTime` từ báo giá vận chuyển và hiện thời gian giao dự kiến dưới tên từng gói, kể cả khi gian hàng chỉ có một gói. Chỉ hiển thị thời gian khi API có dữ liệu.
+
+---
+
+## 8. Đợt 10 (Nhóm 1 Consumer) — Seller Onboarding, Kho Voucher, QR Gallery/Lịch Sử & Chia Sẻ
+
+- **Đăng ký gian hàng OCOP (`/seller/onboarding`):** Đấu nối `GET /seller/status`, `POST /seller/register`, `PUT /seller/application`, bổ sung `ApiClient.put` & `MediaPurpose.businessLicense` để tải ảnh giấy phép kinh doanh qua Presigned URL, chọn địa chỉ kho 2 cấp (`provincesProvider` / `wardsByProvinceProvider`), hiển thị trạng thái duyệt (`pending_review`, `approved`, `rejected`, `suspended`) và tự động điền lại dữ liệu khi bị từ chối để nộp lại.
+- **Kho ưu đãi & Voucher OCOP (`/vouchers`):** Màn hình độc lập tải `GET /vouchers/available`, lọc theo nhóm (`Tất cả`, `Freeship`, `Voucher Sàn`, `Voucher Shop`), sao chép mã nhanh và chuyển thẳng sang giỏ hàng.
+- **Quét QR từ ảnh thư viện & Lịch sử quét (`QrScannerScreen` + `ScanHistoryStorage`):** Chọn ảnh QR từ thư viện ảnh phân tích bằng `MobileScannerController.analyzeImage`, lưu tối đa 20 lượt quét gần nhất cục bộ trên thiết bị và tự động đồng bộ tên sản phẩm/mã lô sau khi xác thực.
+- **Chia sẻ chứng thư & liên kết (`ShareHelper`):** BottomSheet chia sẻ liên kết công khai (sao chép link, sao chép tin nhắn đầy đủ, mở trình duyệt) gắn trực tiếp trên màn hình kết quả truy xuất sản phẩm & lô sản xuất.
