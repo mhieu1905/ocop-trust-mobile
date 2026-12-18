@@ -10,7 +10,8 @@ enum MediaPurpose {
   avatar('AVATAR'),
   review('REVIEW'),
   returnEvidence('RETURN_EVIDENCE'),
-  chat('CHAT');
+  chat('CHAT'),
+  businessLicense('BUSINESS_LICENSE');
 
   const MediaPurpose(this.apiValue);
 

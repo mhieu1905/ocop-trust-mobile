@@ -7,9 +7,11 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../shared/utils/share_helper.dart';
 import '../../../shared/widgets/ocop_star_badge.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../../shared/widgets/surface_card.dart';
+import '../data/scan_history_storage.dart';
 import '../data/traceability_api.dart';
 import '../data/traceability_models.dart';
 
@@ -68,6 +70,21 @@ class BatchTraceabilityResultScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final batchAsync = ref.watch(batchTraceabilityVerificationProvider(hash));
+
+    ref.listen(batchTraceabilityVerificationProvider(hash), (_, next) {
+      next.whenData((result) {
+        final isRevoked =
+            result.onChainStatus == 'REVOKED' || result.revokedAt != null;
+        final isValid = result.verified && !isRevoked && !result.batch.expired;
+        ref.read(scanHistoryControllerProvider.notifier).recordScan(
+              hash: hash,
+              isBatch: true,
+              title: 'Lô ${result.batch.batchCode} • ${result.product.name}',
+              subtitle: result.product.originProvince,
+              verified: isValid,
+            );
+      });
+    });
 
     return Scaffold(
       backgroundColor: AppColors.surfaceCanvas,
@@ -163,7 +180,22 @@ class BatchTraceabilityResultScreen extends ConsumerWidget {
                               ),
                             ),
                           ),
-                          const SizedBox(width: 48),
+                          IconButton(
+                            tooltip: 'Chia sẻ truy xuất lô',
+                            onPressed: () => ShareHelper.showShareLinkSheet(
+                              context,
+                              title:
+                                  'Lô ${result.batch.batchCode} • ${result.product.name}',
+                              subtitle:
+                                  'Truy xuất hành trình nông sản OCOP ${result.product.ocopStar}★',
+                              url: ShareHelper.batchTraceabilityUrl(hash),
+                              sheetHeading: 'Chia sẻ chứng thư lô sản xuất',
+                            ),
+                            icon: const Icon(
+                              Icons.share_outlined,
+                              color: Colors.white,
+                            ),
+                          ),
                         ],
                       ),
                     ),

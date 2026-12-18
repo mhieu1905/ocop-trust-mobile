@@ -38,6 +38,7 @@
 | 13 | Gợi Ý Thông Minh (`pgvector`), Lịch Sử AI & Đánh Giá Của Tôi | `/`, `/products/:id`, `/assistant`, `/reviews` | `GET /recommendations/for-you`, `/recommendations/products/:id/similar`, `/recommendations/products/:id/bought-together`, `GET/DELETE /chatbot/sessions*`, `GET /me/reviews/pending`, `GET /me/reviews`, `PATCH /reviews/:id` | ✅ Done (Đợt 7) |
 | 14 | Nhắn Tin Trực Tiếp Buyer ↔ Seller (Chat 1-1) | `/chats`, `/chats/:id` | `POST/GET /conversations`, `GET /conversations/unread-count`, `GET/POST /conversations/:id/messages` (polling `?after=`), `PATCH /conversations/:id/read`, `MediaPurpose.CHAT` | ✅ Done (Đợt 8) |
 | 15 | Bản Đồ Nông Sản OCOP Việt Nam 34 Tỉnh/Thành Tương Tác | `/ocop-map` | `GET /ocop-map/summary`, `GET /products?provinceCode=...` | ✅ Done (Đợt 9) |
+| 16 | Đăng Ký Gian Hàng OCOP (`Seller Onboarding`), Kho Voucher Độc Lập, QR Gallery/Lịch Sử & Chia Sẻ | `/seller/onboarding`, `/vouchers`, `/scan` | `GET /seller/status`, `POST /seller/register`, `PUT /seller/application`, `GET /vouchers/available`, `MediaPurpose.BUSINESS_LICENSE` | ✅ Done (Đợt 10 — Nhóm 1) |
 
 ---
 
@@ -82,3 +83,8 @@
 - **Đợt 9 — Bản đồ Nông sản OCOP 34 Tỉnh/Thành (`/ocop-map`):**
   - Chuyển bộ đường biên GIS chính thức 34 tỉnh/TP + Quần đảo Hoàng Sa (Đà Nẵng) & Trường Sa (Khánh Hòa) sang thuần Flutter `CustomPainter` + `InteractiveViewer` (0 dependency bản đồ ngoài, hỗ trợ phóng to/kéo và hit-test chạm chính xác từng tỉnh).
   - Lọc theo 3 miền và hạng sao (3★–5★), chạm tỉnh mở BottomSheet xem thống kê sao, HTX tiêu biểu, đặc sản thực tế và nút chuyển thẳng sang `CatalogScreen` lọc sẵn `provinceCode`; gắn banner khám phá trên `HomeScreen`.
+- **Đợt 10 (Nhóm 1 Consumer) — Seller Onboarding, Kho Voucher, QR Gallery/Lịch Sử & Chia Sẻ:**
+  - **Đăng ký gian hàng OCOP (`/seller/onboarding`):** Đấu nối `GET /seller/status`, `POST /seller/register`, `PUT /seller/application`, bổ sung `ApiClient.put` & `MediaPurpose.businessLicense` để tải ảnh giấy phép kinh doanh qua Presigned URL, chọn địa chỉ kho 2 cấp (`provincesProvider` / `wardsByProvinceProvider`), hiển thị trạng thái duyệt (`pending_review`, `approved`, `rejected`, `suspended`) và tự động điền lại dữ liệu khi bị từ chối để nộp lại.
+  - **Kho ưu đãi & Voucher OCOP (`/vouchers`):** Màn hình độc lập tải `GET /vouchers/available`, lọc theo nhóm (`Tất cả`, `Freeship`, `Voucher Sàn`, `Voucher Shop`), sao chép mã nhanh và chuyển thẳng sang giỏ hàng.
+  - **Quét QR từ ảnh thư viện & Lịch sử quét (`QrScannerScreen` + `ScanHistoryStorage`):** Chọn ảnh QR từ thư viện ảnh phân tích bằng `MobileScannerController.analyzeImage`, lưu tối đa 20 lượt quét gần nhất cục bộ trên thiết bị và tự động đồng bộ tên sản phẩm/mã lô sau khi xác thực.
+  - **Chia sẻ chứng thư & liên kết (`ShareHelper`):** BottomSheet chia sẻ liên kết công khai (sao chép link, sao chép tin nhắn đầy đủ, mở trình duyệt) gắn trực tiếp trên màn hình kết quả truy xuất sản phẩm & lô sản xuất.
