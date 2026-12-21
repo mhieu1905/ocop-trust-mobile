@@ -133,3 +133,9 @@
 - **Điều hướng:** Các màn toàn trang hiển thị trên navigator gốc và có Trang chủ làm màn nền khi vào trực tiếp. Các màn được mở bằng thao tác trong ứng dụng vẫn giữ màn gọi trên ngăn xếp.
 - **PayOS:** Sau khi tạo đơn, màn PayOS thay màn checkout và giữ màn đã mở checkout. Người mua có thể quay lại mà không mở lại biểu mẫu đã gửi.
 - **Database và API:** Không có thay đổi.
+
+## 13. Sửa thanh tiến trình và thông báo chi tiết đơn hàng
+
+- **Thanh tiến trình:** Căn ngang sáu mốc và đường nối theo mép trên, kể cả khi nhãn xuống dòng trên màn hình hẹp.
+- **Thông báo:** Việt hóa lý do PayOS quá hạn trên các đơn đã hủy, giữ nội dung lý do do người dùng hoặc gian hàng nhập. Màn chi tiết hiển thị lỗi tiếng Việt theo mã lỗi hoặc thao tác tương ứng.
+- **Vận chuyển:** Ẩn thẻ hành trình với đơn đã hủy chưa có mã vận đơn. Với đơn đã có vận đơn, người mua vẫn xem được lịch sử giao hàng.

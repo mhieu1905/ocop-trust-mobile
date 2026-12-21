@@ -16,6 +16,27 @@ import '../../chat/presentation/chat_navigation_helper.dart';
 import '../data/order_models.dart';
 import '../data/orders_api.dart';
 
+String _orderErrorMessage(ApiException error, String fallback) {
+  return switch (error.errorCode) {
+    'ORDER_NOT_FOUND' => 'Không tìm thấy đơn hàng.',
+    'ORDER_CANNOT_BE_CANCELLED' =>
+      'Không thể hủy đơn hàng ở trạng thái hiện tại.',
+    'ORDER_STATUS_CHANGED' =>
+      'Trạng thái đơn hàng đã thay đổi. Vui lòng tải lại đơn hàng.',
+    'ORDER_ITEM_ALREADY_REVIEWED' => 'Bạn đã đánh giá sản phẩm này.',
+    'RETURN_REQUEST_ALREADY_EXISTS' => 'Đơn hàng đã có yêu cầu đang xử lý.',
+    'RETURN_WINDOW_EXPIRED' => 'Đơn hàng đã quá thời hạn yêu cầu trả hàng.',
+    'INVALID_REFUND_AMOUNT' => 'Số tiền hoàn không hợp lệ.',
+    'BANK_ACCOUNT_REQUIRED' =>
+      'Vui lòng cung cấp thông tin tài khoản ngân hàng để nhận tiền hoàn.',
+    _ => switch (error.statusCode) {
+        401 => 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
+        403 => 'Bạn không có quyền thực hiện thao tác này.',
+        _ => fallback,
+      },
+  };
+}
+
 /// Comprehensive Buyer Order Lifecycle Center (`/orders/:id`) wired to
 /// `GET /orders/:id`, `GET /orders/:id/tracking`, `PATCH /orders/:id/complete`,
 /// `PATCH /orders/:id/cancel`, `GET /orders/:id/invoice`, `POST /reviews`,
@@ -105,7 +126,12 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(error.message),
+            content: Text(
+              _orderErrorMessage(
+                error,
+                'Không thể xác nhận đã nhận hàng.',
+              ),
+            ),
             backgroundColor: AppColors.statusDanger,
           ),
         );
@@ -218,7 +244,12 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                             if (context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
-                                  content: Text(error.message),
+                                  content: Text(
+                                    _orderErrorMessage(
+                                      error,
+                                      'Không thể hủy đơn hàng.',
+                                    ),
+                                  ),
                                   backgroundColor: AppColors.statusDanger,
                                 ),
                               );
@@ -338,7 +369,12 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                                 if (context.mounted) {
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
-                                      content: Text(error.message),
+                                      content: Text(
+                                        _orderErrorMessage(
+                                          error,
+                                          'Không thể tải ảnh đánh giá.',
+                                        ),
+                                      ),
                                       backgroundColor: AppColors.statusDanger,
                                     ),
                                   );
@@ -378,7 +414,12 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                                 if (context.mounted) {
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
-                                      content: Text(error.message),
+                                      content: Text(
+                                        _orderErrorMessage(
+                                          error,
+                                          'Không thể gửi đánh giá.',
+                                        ),
+                                      ),
                                       backgroundColor: AppColors.statusDanger,
                                     ),
                                   );
@@ -580,7 +621,12 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                                 if (context.mounted) {
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
-                                      content: Text(error.message),
+                                      content: Text(
+                                        _orderErrorMessage(
+                                          error,
+                                          'Không thể tải ảnh bằng chứng.',
+                                        ),
+                                      ),
                                       backgroundColor: AppColors.statusDanger,
                                     ),
                                   );
@@ -654,7 +700,12 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                                 if (context.mounted) {
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
-                                      content: Text(error.message),
+                                      content: Text(
+                                        _orderErrorMessage(
+                                          error,
+                                          'Không thể gửi yêu cầu khiếu nại hoặc hoàn tiền.',
+                                        ),
+                                      ),
                                       backgroundColor: AppColors.statusDanger,
                                     ),
                                   );
@@ -705,7 +756,12 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(err.message),
+            content: Text(
+              _orderErrorMessage(
+                err,
+                'Không thể rút yêu cầu khiếu nại.',
+              ),
+            ),
             backgroundColor: AppColors.statusDanger,
           ),
         );
@@ -735,7 +791,12 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(err.message),
+            content: Text(
+              _orderErrorMessage(
+                err,
+                'Không thể gửi yêu cầu phân xử.',
+              ),
+            ),
             backgroundColor: AppColors.statusDanger,
           ),
         );
@@ -819,7 +880,12 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                             if (ctx.mounted) {
                               ScaffoldMessenger.of(ctx).showSnackBar(
                                 SnackBar(
-                                  content: Text(err.message),
+                                  content: Text(
+                                    _orderErrorMessage(
+                                      err,
+                                      'Không thể cập nhật mã vận đơn gửi trả.',
+                                    ),
+                                  ),
                                   backgroundColor: AppColors.statusDanger,
                                 ),
                               );
@@ -983,7 +1049,12 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(err.message),
+            content: Text(
+              _orderErrorMessage(
+                err,
+                'Không thể tải hóa đơn.',
+              ),
+            ),
             backgroundColor: AppColors.statusDanger,
           ),
         );
@@ -1011,7 +1082,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
         appBar: AppBar(title: const Text('Chi tiết đơn hàng')),
         body: ErrorStateView(
           message: error is ApiException
-              ? error.message
+              ? _orderErrorMessage(error, 'Không thể tải thông tin đơn hàng.')
               : 'Không thể tải thông tin đơn hàng.',
           onRetry: _refreshAll,
         ),
@@ -1137,12 +1208,15 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                 ],
 
                 // 3. ViettelPost Shipment Tracking Timeline
-                const SizedBox(height: 14),
-                _ViettelPostTrackingCard(
-                  order: order,
-                  trackingAsync: trackingAsync,
-                  onOpenExternalUrl: _openSafeExternalUrl,
-                ),
+                if (!order.isCancelled ||
+                    (order.shippingOrderCode?.trim().isNotEmpty ?? false)) ...[
+                  const SizedBox(height: 14),
+                  _ViettelPostTrackingCard(
+                    order: order,
+                    trackingAsync: trackingAsync,
+                    onOpenExternalUrl: _openSafeExternalUrl,
+                  ),
+                ],
 
                 // 4. Delivery Recipient Snapshot
                 if (order.shippingAddressSnapshot != null) ...[
@@ -1603,6 +1677,11 @@ class _OrderLifecycleStepperCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (order.isCancelled) {
+      final reason = order.cancelledReason?.trim();
+      final reasonLabel =
+          reason == 'Auto-cancelled due to payment expiration (PayOS)'
+              ? 'Đơn hàng tự động bị hủy do hết thời hạn thanh toán qua PayOS.'
+              : reason;
       return SurfaceCard(
         color: AppColors.statusDangerSoft.withValues(alpha: 0.6),
         borderColor: AppColors.statusDanger.withValues(alpha: 0.35),
@@ -1622,10 +1701,9 @@ class _OrderLifecycleStepperCard extends StatelessWidget {
                       color: AppColors.statusDanger,
                     ),
                   ),
-                  if (order.cancelledReason != null &&
-                      order.cancelledReason!.isNotEmpty)
+                  if (reasonLabel != null && reasonLabel.isNotEmpty)
                     Text(
-                      'Lý do: ${order.cancelledReason}',
+                      'Lý do: $reasonLabel',
                       style: const TextStyle(
                         fontSize: 12.5,
                         color: AppColors.textSecondary,
@@ -1667,6 +1745,7 @@ class _OrderLifecycleStepperCard extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: List.generate(_steps.length, (index) {
               final reached = index <= current;
               return Expanded(

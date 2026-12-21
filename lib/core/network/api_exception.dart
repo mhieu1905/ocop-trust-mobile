@@ -24,7 +24,7 @@ class ApiException implements Exception {
       return ApiException(
         message: message,
         statusCode: response?.statusCode,
-        errorCode: data['errorCode']?.toString(),
+        errorCode: (data['errorCode'] ?? data['error'])?.toString(),
       );
     }
 
