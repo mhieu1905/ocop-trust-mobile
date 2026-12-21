@@ -117,3 +117,12 @@
 - **API (người mua):** `GET /orders/:id` cho trạng thái PayOS. `GET /me/return-requests` cho danh sách phân trang và `GET /me/return-requests/:id` cho chi tiết.
 - **PayOS:** Kiểm tra trạng thái các đơn trong phiên ngay khi mở màn hình và khi ứng dụng trở về tiền cảnh. Dừng truy vấn định kỳ khi đã thanh toán, hết hạn, bị hủy, thất bại hoặc chuyển sang xử lý hoàn tiền.
 - **Tài khoản:** Mục **Trả hàng và hoàn tiền** mở `/return-requests`, từ đó người mua xem hồ sơ tại `/return-requests/:id` và mở đơn tương ứng để thao tác.
+
+## 11. Hoàn thiện liên kết mua hàng, hậu mãi và tem QR trên Android
+
+- **Mục tiêu nghiệp vụ:** Từ đơn mua, người mua có thể tiếp tục PayOS, gửi và theo dõi yêu cầu hậu mãi. Tem QR mở đúng màn hình sản phẩm hoặc lô từ camera Android.
+- **Database/Entity:** Dùng dữ liệu đơn, hạn PayOS và yêu cầu trả hàng hiện có.
+- **API:** Người mua dùng `POST /orders/checkout`, `GET /orders/:id`, `POST /orders/:id/return-requests` và `GET /me/return-requests/:id`. API xác thực sản phẩm và lô giữ phạm vi công khai.
+- **PayOS:** Chặn gửi checkout trùng, hiển thị hạn lấy từ đơn, ghép yêu cầu kiểm tra thủ công vào lượt kiểm tra đang chạy, và kiểm tra lại sau khi trở về ứng dụng.
+- **Hậu mãi:** Danh sách và chi tiết đơn dùng cùng biểu mẫu với thông tin ngân hàng và ảnh bằng chứng. Sau khi gửi, ứng dụng mở đúng hồ sơ vừa tạo. Đơn đã giao vẫn trong 48 giờ có thể gửi lại sau khi rút yêu cầu.
+- **QR:** App Links dùng tên miền chính `www.ocop-trust.online`. Liên kết truy xuất hợp lệ được chuẩn hóa và liên kết sai định dạng chuyển đến máy quét trong ứng dụng. Xác minh tự động còn cần website phục vụ tệp Digital Asset Links của chứng thư ký bản phát hành.

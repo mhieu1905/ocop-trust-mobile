@@ -196,7 +196,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/checkout/payos',
         builder: (context, state) {
-          final result = state.extra as CheckoutResponseModel;
+          final result = state.extra;
+          if (result is! CheckoutResponseModel || result.orders.isEmpty) {
+            return const OrdersScreen();
+          }
           return PayOsPaymentScreen(checkoutResult: result);
         },
       ),
@@ -220,7 +223,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/orders/:id',
         builder: (context, state) {
           final orderId = state.pathParameters['id'] ?? '';
-          return OrderDetailScreen(orderId: orderId);
+          return OrderDetailScreen(
+            orderId: orderId,
+            requestReturnOnOpen: state.uri.queryParameters['requestReturn'] == 'true',
+          );
         },
       ),
       GoRoute(

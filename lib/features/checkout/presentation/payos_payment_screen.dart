@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/widgets/surface_card.dart';
+import '../../orders/data/orders_api.dart';
 import '../data/checkout_api.dart';
 import '../data/checkout_models.dart';
 
@@ -29,6 +30,8 @@ class _PayOsPaymentScreenState extends ConsumerState<PayOsPaymentScreen>
   bool _foreground = true;
   bool _isChecking = false;
   bool _spinnerVisible = false;
+  bool _refreshAfterCurrentCheck = false;
+  DateTime? _expiresAt;
 
   bool get _isPaid =>
       _orders.isNotEmpty && _orders.every((order) => order.isPaid);
@@ -59,6 +62,7 @@ class _PayOsPaymentScreenState extends ConsumerState<PayOsPaymentScreen>
   void initState() {
     super.initState();
     _orders = widget.checkoutResult.orders;
+    _updateExpiration(_orders);
     WidgetsBinding.instance.addObserver(this);
     _startPolling();
     unawaited(_checkPaymentStatus(silent: true));
@@ -76,8 +80,32 @@ class _PayOsPaymentScreenState extends ConsumerState<PayOsPaymentScreen>
     _foreground = state == AppLifecycleState.resumed;
     _startPolling();
     if (_foreground) {
-      unawaited(_checkPaymentStatus(silent: true));
+      if (_isChecking) {
+        _refreshAfterCurrentCheck = true;
+      } else {
+        unawaited(_checkPaymentStatus(silent: true));
+      }
     }
+  }
+
+  void _updateExpiration(List<CheckoutOrderSummary> orders) {
+    for (final order in orders) {
+      final expiration = order.payOsExpiresAt;
+      if (expiration != null && (_expiresAt == null || expiration.isBefore(_expiresAt!))) {
+        _expiresAt = expiration;
+      }
+    }
+  }
+
+  bool get _hasExpired {
+    final expiration = _expiresAt;
+    return expiration != null && !DateTime.now().isBefore(expiration);
+  }
+
+  void _showCheckMessage(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
   }
 
   void _startPolling() {
@@ -94,10 +122,12 @@ class _PayOsPaymentScreenState extends ConsumerState<PayOsPaymentScreen>
   }
 
   Future<void> _checkPaymentStatus({bool silent = false}) async {
-    if (_orders.isEmpty || _isChecking) return;
-
+    if (_orders.isEmpty) return;
+    if (!silent && !_spinnerVisible) {
+      setState(() => _spinnerVisible = true);
+    }
+    if (_isChecking) return;
     _isChecking = true;
-    if (!silent) setState(() => _spinnerVisible = true);
     try {
       final api = ref.read(checkoutApiProvider);
       final orders = await Future.wait(
@@ -105,31 +135,43 @@ class _PayOsPaymentScreenState extends ConsumerState<PayOsPaymentScreen>
       );
       if (!mounted) return;
       final wasPaid = _isPaid;
-      setState(() => _orders = orders);
+      final changedOrderIds = <String>[];
+      for (var index = 0; index < orders.length; index++) {
+        final previous = _orders[index];
+        final current = orders[index];
+        if (current.paymentStatus != previous.paymentStatus ||
+            current.orderStatus != previous.orderStatus) {
+          changedOrderIds.add(current.id);
+        }
+      }
+      if (changedOrderIds.isNotEmpty) {
+        ref.invalidate(myOrdersProvider);
+        for (final orderId in changedOrderIds) {
+          ref.invalidate(orderDetailProvider(orderId));
+        }
+      }
+      setState(() {
+        _orders = orders;
+        _updateExpiration(orders);
+      });
       if (!wasPaid && _isPaid) unawaited(HapticFeedback.heavyImpact());
       if (_isPaid || _terminalMessage != null) {
         _pollingTimer?.cancel();
-      } else if (!silent) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Hệ thống chưa ghi nhận giao dịch. Vui lòng kiểm tra lại sau.',
-            ),
-          ),
-        );
+      } else if (_spinnerVisible && !_hasExpired) {
+        _showCheckMessage('Hệ thống chưa ghi nhận giao dịch. Vui lòng kiểm tra lại sau.');
       }
     } catch (_) {
-      if (mounted && !silent) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Chưa thể kiểm tra thanh toán. Vui lòng thử lại.'),
-          ),
-        );
+      if (mounted && _spinnerVisible) {
+        _showCheckMessage('Chưa thể kiểm tra thanh toán. Vui lòng thử lại.');
       }
     } finally {
       _isChecking = false;
-      if (mounted && _spinnerVisible) {
-        setState(() => _spinnerVisible = false);
+      if (mounted) {
+        if (_spinnerVisible) setState(() => _spinnerVisible = false);
+        if (_refreshAfterCurrentCheck) {
+          _refreshAfterCurrentCheck = false;
+          if (_foreground) unawaited(_checkPaymentStatus(silent: true));
+        }
       }
     }
   }
@@ -165,7 +207,8 @@ class _PayOsPaymentScreenState extends ConsumerState<PayOsPaymentScreen>
   Widget build(BuildContext context) {
     final result = widget.checkoutResult;
     final info = result.paymentInfo;
-    final terminalMessage = _terminalMessage;
+    final terminalMessage = _terminalMessage ??
+        (!_isPaid && _hasExpired ? 'Đã hết hạn thanh toán' : null);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Thanh toán VietQR PayOS')),
@@ -256,6 +299,14 @@ class _PayOsPaymentScreenState extends ConsumerState<PayOsPaymentScreen>
               ),
             )
           else ...[
+            if (_expiresAt case final expiration?)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Text(
+                  'Thanh toán trước ${AppFormatters.formatDateTime(expiration)}',
+                  textAlign: TextAlign.center,
+                ),
+              ),
             SurfaceCard(
               padding: const EdgeInsets.all(20),
               child: Column(

@@ -14,7 +14,7 @@ import '../data/order_models.dart';
 import '../data/orders_api.dart';
 
 /// Orders management screen wired to `GET /orders`, `PATCH /orders/:id/cancel`,
-/// `POST /reviews`, and `POST /orders/:id/return-requests` with Media upload.
+/// and `POST /reviews` with Media upload.
 class OrdersScreen extends ConsumerStatefulWidget {
   const OrdersScreen({super.key});
 
@@ -339,249 +339,6 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
     }
   }
 
-  Future<void> _openReturnRequestSheet(OrderModel order) async {
-    final descCtrl = TextEditingController();
-    final amountCtrl = TextEditingController(
-      text: order.totalAmount.toInt().toString(),
-    );
-    final picker = ImagePicker();
-    String requestType = 'REFUND_ONLY';
-    String reason = 'DAMAGED_PRODUCT';
-    final uploadedMedia = <UploadedMediaResult>[];
-    bool isUploading = false;
-    bool isSubmitting = false;
-
-    final submitted = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      builder: (context) {
-        return StatefulBuilder(
-          builder: (context, setSheetState) {
-            return Padding(
-              padding: EdgeInsets.fromLTRB(
-                20,
-                4,
-                20,
-                MediaQuery.of(context).viewInsets.bottom + 20,
-              ),
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      'Khiếu nại / Trả hàng (${order.orderNo})',
-                      style: const TextStyle(
-                        fontSize: 16.5,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    DropdownButtonFormField<String>(
-                      initialValue: requestType,
-                      decoration: const InputDecoration(
-                        labelText: 'Hình thức yêu cầu',
-                      ),
-                      items: const [
-                        DropdownMenuItem(
-                          value: 'REFUND_ONLY',
-                          child: Text(
-                            'Hoàn tiền không cần trả hàng (nông sản tươi)',
-                          ),
-                        ),
-                        DropdownMenuItem(
-                          value: 'RETURN_AND_REFUND',
-                          child: Text('Trả hàng & Hoàn tiền'),
-                        ),
-                      ],
-                      onChanged: (v) {
-                        if (v != null) {
-                          setSheetState(() => requestType = v);
-                        }
-                      },
-                    ),
-                    const SizedBox(height: 10),
-                    DropdownButtonFormField<String>(
-                      initialValue: reason,
-                      decoration: const InputDecoration(labelText: 'Lý do'),
-                      items: const [
-                        DropdownMenuItem(
-                          value: 'DAMAGED_PRODUCT',
-                          child: Text('Sản phẩm hư hỏng / dập nát'),
-                        ),
-                        DropdownMenuItem(
-                          value: 'EXPIRED_OR_POOR_QUALITY',
-                          child: Text('Hết hạn / chất lượng kém'),
-                        ),
-                        DropdownMenuItem(
-                          value: 'WRONG_PRODUCT',
-                          child: Text('Giao sai sản phẩm'),
-                        ),
-                        DropdownMenuItem(
-                          value: 'MISSING_ITEMS',
-                          child: Text('Thiếu số lượng hàng'),
-                        ),
-                        DropdownMenuItem(
-                          value: 'COUNTERFEIT_OCOP',
-                          child: Text('Nghi ngờ hàng giả / sai nguồn gốc OCOP'),
-                        ),
-                        DropdownMenuItem(
-                          value: 'OTHER',
-                          child: Text('Lý do khác'),
-                        ),
-                      ],
-                      onChanged: (v) {
-                        if (v != null) {
-                          setSheetState(() => reason = v);
-                        }
-                      },
-                    ),
-                    const SizedBox(height: 10),
-                    TextField(
-                      controller: amountCtrl,
-                      keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        labelText: 'Số tiền yêu cầu hoàn (VND) *',
-                        hintText: 'Tối thiểu 1000',
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    TextField(
-                      controller: descCtrl,
-                      maxLines: 3,
-                      decoration: const InputDecoration(
-                        labelText: 'Mô tả chi tiết tình trạng hàng *',
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    OutlinedButton.icon(
-                      onPressed: (isUploading || uploadedMedia.length >= 5)
-                          ? null
-                          : () async {
-                              final picked = await picker.pickImage(
-                                source: ImageSource.gallery,
-                                imageQuality: 85,
-                              );
-                              if (picked == null) {
-                                return;
-                              }
-                              setSheetState(() => isUploading = true);
-                              try {
-                                final media = await ref
-                                    .read(mediaUploadServiceProvider)
-                                    .uploadPickedImage(
-                                      file: picked,
-                                      purpose: MediaPurpose.returnEvidence,
-                                    );
-                                setSheetState(() {
-                                  uploadedMedia.add(media);
-                                  isUploading = false;
-                                });
-                              } on ApiException catch (error) {
-                                setSheetState(() => isUploading = false);
-                                if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text(error.message),
-                                      backgroundColor: AppColors.statusDanger,
-                                    ),
-                                  );
-                                }
-                              }
-                            },
-                      icon: isUploading
-                          ? const SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.photo_library_outlined, size: 18),
-                      label: Text(
-                        'Đính kèm ảnh bằng chứng (${uploadedMedia.length}/5)',
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    ElevatedButton(
-                      onPressed: (isSubmitting || isUploading)
-                          ? null
-                          : () async {
-                              final description = descCtrl.text.trim();
-                              final parsedAmount = num.tryParse(
-                                amountCtrl.text.replaceAll(RegExp(r'[^0-9]'), ''),
-                              );
-                              if (description.isEmpty) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text(
-                                      'Vui lòng nhập mô tả chi tiết tình trạng hàng.',
-                                    ),
-                                    backgroundColor: AppColors.statusDanger,
-                                  ),
-                                );
-                                return;
-                              }
-                              if (parsedAmount == null || parsedAmount < 1000) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text(
-                                      'Số tiền yêu cầu hoàn tối thiểu 1.000đ.',
-                                    ),
-                                    backgroundColor: AppColors.statusDanger,
-                                  ),
-                                );
-                                return;
-                              }
-                              setSheetState(() => isSubmitting = true);
-                              try {
-                                await ref
-                                    .read(ordersApiProvider)
-                                    .createReturnRequest(
-                                      order.id,
-                                      requestType: requestType,
-                                      reason: reason,
-                                      description: description,
-                                      requestedAmount: parsedAmount,
-                                      evidenceMediaIds: uploadedMedia
-                                          .map((m) => m.id)
-                                          .toList(),
-                                    );
-                                if (context.mounted) {
-                                  Navigator.of(context).pop(true);
-                                }
-                              } on ApiException catch (error) {
-                                setSheetState(() => isSubmitting = false);
-                                if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text(error.message),
-                                      backgroundColor: AppColors.statusDanger,
-                                    ),
-                                  );
-                                }
-                              }
-                            },
-                      child: Text(
-                        isSubmitting ? 'Đang gửi...' : 'Gửi yêu cầu khiếu nại',
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
-    );
-
-    descCtrl.dispose();
-    if (submitted == true && mounted) {
-      _refreshOrders();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Đã gửi yêu cầu khiếu nại / trả hàng.')),
-      );
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authControllerProvider);
@@ -685,7 +442,10 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                         order: order,
                         onCancel: () => _openCancelDialog(order),
                         onReviewItem: _openReviewSheet,
-                        onReturnRequest: () => _openReturnRequestSheet(order),
+                        onReturnRequest: () async {
+                          await context.push('/orders/${order.id}?requestReturn=true');
+                          if (mounted) _refreshOrders();
+                        },
                       );
                     },
                   ),
@@ -898,7 +658,7 @@ class _OrderCard extends StatelessWidget {
                   onPressed: onCancel,
                   child: const Text('Hủy đơn'),
                 ),
-              if (order.isDelivered && order.returnRequest == null)
+              if (order.canCreateReturnRequest)
                 OutlinedButton(
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size(0, 38),

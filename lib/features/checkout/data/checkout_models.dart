@@ -154,6 +154,7 @@ class CheckoutOrderSummary {
     required this.totalAmount,
     this.shopName,
     this.cancelledReason,
+    this.payOsExpiresAt,
   });
 
   final String id;
@@ -163,6 +164,7 @@ class CheckoutOrderSummary {
   final num totalAmount;
   final String? shopName;
   final String? cancelledReason;
+  final DateTime? payOsExpiresAt;
 
   bool get isPaid => paymentStatus.toUpperCase() == 'PAID';
 
@@ -177,6 +179,7 @@ class CheckoutOrderSummary {
           0,
       shopName: json['shopName']?.toString(),
       cancelledReason: json['cancelledReason']?.toString(),
+      payOsExpiresAt: DateTime.tryParse('${json['payOsExpiresAt']}'),
     );
   }
 }

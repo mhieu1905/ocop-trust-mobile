@@ -21,9 +21,14 @@ import '../data/orders_api.dart';
 /// `PATCH /orders/:id/cancel`, `GET /orders/:id/invoice`, `POST /reviews`,
 /// and full 3-party Return/Refund dispute endpoints.
 class OrderDetailScreen extends ConsumerStatefulWidget {
-  const OrderDetailScreen({super.key, required this.orderId});
+  const OrderDetailScreen({
+    super.key,
+    required this.orderId,
+    this.requestReturnOnOpen = false,
+  });
 
   final String orderId;
+  final bool requestReturnOnOpen;
 
   @override
   ConsumerState<OrderDetailScreen> createState() => _OrderDetailScreenState();
@@ -34,10 +39,14 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
   bool _isDownloadingInvoice = false;
   bool _isMutatingReturn = false;
 
+  bool _handledReturnEntry = false;
+
   void _refreshAll() {
     ref.invalidate(orderDetailProvider(widget.orderId));
     ref.invalidate(orderTrackingProvider(widget.orderId));
     ref.invalidate(myOrdersProvider(null));
+    ref.invalidate(myReturnRequestsProvider);
+    ref.invalidate(myReturnRequestProvider);
   }
 
   Future<void> _openSafeExternalUrl(String rawUrl) async {
@@ -411,7 +420,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     bool isUploading = false;
     bool isSubmitting = false;
 
-    final submitted = await showModalBottomSheet<bool>(
+    final submitted = await showModalBottomSheet<ReturnRequestSummaryModel>(
       context: context,
       isScrollControlled: true,
       builder: (context) {
@@ -622,7 +631,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                               }
                               setSheetState(() => isSubmitting = true);
                               try {
-                                await ref
+                                final request = await ref
                                     .read(ordersApiProvider)
                                     .createReturnRequest(
                                       order.id,
@@ -638,7 +647,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                                       bankAccountName: bankHolderCtrl.text,
                                     );
                                 if (context.mounted) {
-                                  Navigator.of(context).pop(true);
+                                  Navigator.of(context).pop(request);
                                 }
                               } on ApiException catch (error) {
                                 setSheetState(() => isSubmitting = false);
@@ -670,11 +679,15 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     bankAccCtrl.dispose();
     bankHolderCtrl.dispose();
 
-    if (submitted == true && mounted) {
+    if (submitted != null && mounted) {
       _refreshAll();
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Đã gửi yêu cầu khiếu nại / hoàn tiền.')),
       );
+      if (submitted.id.isNotEmpty) {
+        await context.push('/return-requests/${submitted.id}');
+        if (mounted) _refreshAll();
+      }
     }
   }
 
@@ -1004,6 +1017,15 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
         ),
       ),
       data: (order) {
+        if (widget.requestReturnOnOpen && !_handledReturnEntry) {
+          _handledReturnEntry = true;
+          if (order.canCreateReturnRequest) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) _openCreateReturnSheet(order);
+            });
+          }
+        }
+
         final hasBottomBar = order.canCancel ||
             order.canConfirmReceipt ||
             order.canCreateReturnRequest;

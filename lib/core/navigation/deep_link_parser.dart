@@ -30,16 +30,28 @@ class DeepLinkParser {
       return _normalizeSegments(segments, uri.queryParameters);
     }
 
-    // Handle path-only redirects such as /traceability/verify/:hash
     final segments = uri.pathSegments.where((s) => s.isNotEmpty).toList();
-    if (segments.length >= 3 &&
-        segments[0] == 'traceability' &&
-        segments[1] == 'verify' &&
-        _sha256Pattern.hasMatch(segments[2])) {
-      return '/traceability/${segments[2].toLowerCase()}';
+    if (!uri.hasScheme &&
+        segments.isNotEmpty &&
+        segments.first == 'traceability') {
+      final destination = _traceabilityPath(segments);
+      return destination == uri.path ? null : destination;
     }
-
     return null;
+  }
+
+  static String _traceabilityPath(List<String> segments) {
+    if (segments.length == 3 && _sha256Pattern.hasMatch(segments.last)) {
+      final hash = segments.last.toLowerCase();
+      if (segments[1].toLowerCase() == 'verify') return '/traceability/$hash';
+      if (segments[1].toLowerCase() == 'batch') {
+        return '/traceability/batch/$hash';
+      }
+    }
+    if (segments.length == 2 && _sha256Pattern.hasMatch(segments.last)) {
+      return '/traceability/${segments.last.toLowerCase()}';
+    }
+    return '/scan';
   }
 
   static String _normalizeSegments(
@@ -52,27 +64,8 @@ class DeepLinkParser {
 
     final first = segments[0].toLowerCase();
 
-    // /traceability/verify/:hash -> /traceability/:hash
-    if (first == 'traceability' &&
-        segments.length >= 3 &&
-        segments[1].toLowerCase() == 'verify' &&
-        _sha256Pattern.hasMatch(segments[2])) {
-      return '/traceability/${segments[2].toLowerCase()}';
-    }
-
-    // /traceability/batch/:hash -> /traceability/batch/:hash
-    if (first == 'traceability' &&
-        segments.length >= 3 &&
-        segments[1].toLowerCase() == 'batch' &&
-        _sha256Pattern.hasMatch(segments[2])) {
-      return '/traceability/batch/${segments[2].toLowerCase()}';
-    }
-
-    // /traceability/:hash
-    if (first == 'traceability' &&
-        segments.length >= 2 &&
-        _sha256Pattern.hasMatch(segments[1])) {
-      return '/traceability/${segments[1].toLowerCase()}';
+    if (first == 'traceability') {
+      return _traceabilityPath(segments);
     }
 
     final path = '/${segments.join('/')}';

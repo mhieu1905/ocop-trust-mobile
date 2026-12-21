@@ -12,6 +12,15 @@ void main() {
   const sampleHash =
       '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
 
+  test('a malformed camera QR opens the scanner fallback', () {
+    expect(
+      DeepLinkParser.resolveRedirectPath(
+        Uri.parse('https://www.ocop-trust.online/traceability/batch/invalid'),
+      ),
+      '/scan',
+    );
+  });
+
   group('DeepLinkParser', () {
     test('resolves HTTPS OCOP-Trust web URLs into internal routes', () {
       expect(

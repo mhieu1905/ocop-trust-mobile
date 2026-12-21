@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,6 +14,7 @@ import '../../account/data/address_models.dart';
 import '../../account/presentation/widgets/address_form_sheet.dart';
 import '../../cart/data/cart_models.dart';
 import '../../cart/presentation/cart_controller.dart';
+import '../../orders/data/orders_api.dart';
 import '../data/checkout_api.dart';
 import '../data/checkout_models.dart';
 import '../data/voucher_api.dart';
@@ -244,8 +247,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   }
 
   Future<void> _submitCheckout(String addressId) async {
-    await HapticFeedback.mediumImpact();
+    if (_isSubmitting) return;
     setState(() => _isSubmitting = true);
+    unawaited(HapticFeedback.mediumImpact());
     try {
       final chosenCode =
           _appliedVoucher?.code ?? _voucherController.text.trim();
@@ -261,6 +265,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           );
 
       ref.invalidate(cartControllerProvider);
+      ref.invalidate(myOrdersProvider);
 
       if (!mounted) {
         return;

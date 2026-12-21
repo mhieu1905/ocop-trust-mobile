@@ -441,7 +441,15 @@ class OrderModel {
   bool get canConfirmReceipt =>
       isDelivered && (returnRequest == null || !returnRequest!.isBlockingCompletion);
 
-  bool get canCreateReturnRequest => isDelivered && returnRequest == null;
+  bool get canCreateReturnRequest {
+    if (!isDelivered ||
+        (returnRequest != null && returnRequest!.status != 'CANCELLED')) {
+      return false;
+    }
+    final deliveryTime = deliveredAt;
+    return deliveryTime == null ||
+        !DateTime.now().isAfter(deliveryTime.add(const Duration(hours: 48)));
+  }
 
   bool get canReviewItems => isCompleted || isDelivered;
 
@@ -491,6 +499,7 @@ class OrderModel {
           paymentStatus: paymentStatus,
           totalAmount: totalAmount,
           shopName: shopName,
+          payOsExpiresAt: payOsExpiresAt,
         ),
       ],
     );
