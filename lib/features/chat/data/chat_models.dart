@@ -50,7 +50,7 @@ class ChatConversationModel {
   String get displayShopName =>
       (shopName != null && shopName!.trim().isNotEmpty)
           ? shopName!.trim()
-          : 'Hợp tác xã OCOP';
+          : 'Gian hàng OCOP';
 
   factory ChatConversationModel.fromJson(Map<String, dynamic> json) {
     return ChatConversationModel(

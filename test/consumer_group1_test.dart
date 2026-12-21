@@ -10,6 +10,11 @@ import 'package:ocop_trust_mobile/shared/utils/share_helper.dart';
 
 void main() {
   group('Seller onboarding models', () {
+    test('does not infer a seller type from missing or unknown data', () {
+      expect(SellerEntityType.fromApi(null), isNull);
+      expect(SellerEntityType.fromApi('unknown'), isNull);
+    });
+
     test('parses pending seller application status and shop summary', () {
       final status = SellerApplicationStatusModel.fromJson(<String, dynamic>{
         'hasProfile': true,

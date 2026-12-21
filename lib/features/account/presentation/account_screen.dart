@@ -8,6 +8,7 @@ import '../../../shared/widgets/surface_card.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../chat/data/chat_api.dart';
 import '../../notifications/data/notification_api.dart';
+import '../../seller_onboarding/data/seller_onboarding_api.dart';
 
 /// Account Hub screen with curved Forest Green profile header,
 /// overlapping Order Status quick bar, and grouped menu card.
@@ -18,6 +19,10 @@ class AccountScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final authState = ref.watch(authControllerProvider);
     final user = authState.user;
+    final sellerStatus =
+        user == null ? null : ref.watch(sellerApplicationStatusProvider);
+    final canSell = sellerStatus?.isLoading == false &&
+        sellerStatus?.valueOrNull?.canAccessSellerChannel == true;
     final unreadCount =
         ref.watch(unreadNotificationCountProvider).valueOrNull ?? 0;
     final unreadChatCount =
@@ -306,7 +311,7 @@ class AccountScreen extends ConsumerWidget {
                             icon: Icons.chat_bubble_outline_rounded,
                             iconBg: AppColors.brandPrimarySoft,
                             iconColor: AppColors.brandPrimary,
-                            title: 'Tin nhắn với Hợp tác xã',
+                            title: 'Tin nhắn',
                             trailingBadge: unreadChatCount > 0
                                 ? Container(
                                     padding: const EdgeInsets.symmetric(
@@ -448,8 +453,12 @@ class AccountScreen extends ConsumerWidget {
                             icon: Icons.store_mall_directory_outlined,
                             iconBg: AppColors.brandPrimarySoft,
                             iconColor: AppColors.brandPrimary,
-                            title: 'Đăng ký mở gian hàng OCOP',
-                            onTap: () => context.push('/seller/onboarding'),
+                            title: canSell
+                                ? 'Kênh Người bán'
+                                : 'Đăng ký mở gian hàng OCOP',
+                            onTap: () => context.push(
+                              canSell ? '/seller' : '/seller/onboarding',
+                            ),
                           ),
                           const Divider(height: 1, indent: 64),
                           _AccountMenuRow(

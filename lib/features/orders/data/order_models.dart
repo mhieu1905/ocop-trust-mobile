@@ -436,6 +436,14 @@ class OrderModel {
   bool get isDelivered => orderStatus == 'DELIVERED';
   bool get isCompleted => orderStatus == 'COMPLETED';
   bool get isCancelled => orderStatus == 'CANCELLED';
+  String? get cancelledReasonLabel {
+    final reason = cancelledReason?.trim();
+    if (reason == 'Auto-cancelled due to payment expiration (PayOS)') {
+      return 'Đơn hàng tự động bị hủy do hết thời hạn thanh toán qua PayOS.';
+    }
+    return reason?.isNotEmpty == true ? reason : null;
+  }
+
   bool get isPaid => paymentStatus == 'PAID';
 
   bool get canConfirmReceipt =>

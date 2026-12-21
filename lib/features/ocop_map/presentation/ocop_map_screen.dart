@@ -131,7 +131,7 @@ class _OcopMapScreenState extends ConsumerState<OcopMapScreen> {
                     ),
                     _MapKpiItem(
                       value: '${summary.totals.totalShops}',
-                      label: 'Hợp tác xã',
+                      label: 'Gian hàng',
                     ),
                     _MapKpiItem(
                       value: '${summary.totals.coveredProvinces}/34',
@@ -203,7 +203,7 @@ class _OcopMapScreenState extends ConsumerState<OcopMapScreen> {
                         SizedBox(width: 6),
                         Expanded(
                           child: Text(
-                            'Chạm vào tỉnh/thành để xem HTX & đặc sản • Chụm tay để phóng to',
+                            'Chạm vào tỉnh/thành để xem gian hàng và đặc sản • Chụm tay để phóng to',
                             style: TextStyle(
                               fontSize: 11.5,
                               color: AppColors.textSecondary,
@@ -316,7 +316,7 @@ class _OcopMapScreenState extends ConsumerState<OcopMapScreen> {
               // 4. Ranked provinces quick-select list
               AppSectionHeader(
                 title: 'Tỉnh/Thành nổi bật (${filteredProvinces.length})',
-                subtitle: 'Chạm để xem chi tiết đặc sản & Hợp tác xã',
+                subtitle: 'Chạm để xem chi tiết đặc sản và gian hàng',
               ),
               const SizedBox(height: 10),
               if (filteredProvinces.isEmpty)
@@ -548,7 +548,7 @@ class _ProvinceDetailSheet extends ConsumerWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '${stats?.regionLabel ?? ''} • ${stats?.totalProducts ?? 0} đặc sản OCOP • ${stats?.totalShops ?? 0} HTX',
+                        '${stats?.regionLabel ?? ''} • ${stats?.totalProducts ?? 0} đặc sản OCOP • ${stats?.totalShops ?? 0} gian hàng',
                         style: const TextStyle(
                           fontSize: 12.5,
                           color: AppColors.textSecondary,
@@ -599,7 +599,7 @@ class _ProvinceDetailSheet extends ConsumerWidget {
                 ],
                 if (stats != null && stats!.featuredShops.isNotEmpty) ...[
                   const Text(
-                    'Hợp tác xã tiêu biểu',
+                    'Gian hàng tiêu biểu',
                     style: TextStyle(
                       fontSize: 14.5,
                       fontWeight: FontWeight.w700,

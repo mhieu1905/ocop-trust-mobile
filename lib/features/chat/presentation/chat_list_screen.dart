@@ -21,12 +21,12 @@ class ChatListScreen extends ConsumerWidget {
     final auth = ref.watch(authControllerProvider);
     if (!auth.isAuthenticated) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Tin nhắn với HTX')),
+        appBar: AppBar(title: const Text('Tin nhắn')),
         body: EmptyStateView(
           icon: Icons.chat_bubble_outline_rounded,
           title: 'Đăng nhập để xem tin nhắn',
           subtitle:
-              'Trao đổi trực tiếp với Hợp tác xã OCOP về sản phẩm và đơn hàng của bạn.',
+              'Trao đổi trực tiếp với gian hàng OCOP về sản phẩm và đơn hàng của bạn.',
           actionLabel: 'Đăng nhập ngay',
           onAction: () => context.push('/login'),
         ),
@@ -36,7 +36,7 @@ class ChatListScreen extends ConsumerWidget {
     final conversationsAsync = ref.watch(chatConversationsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Tin nhắn với HTX')),
+      appBar: AppBar(title: const Text('Tin nhắn')),
       body: RefreshIndicator(
         color: AppColors.brandPrimary,
         onRefresh: () async {
@@ -57,7 +57,7 @@ class ChatListScreen extends ConsumerWidget {
                 icon: Icons.forum_outlined,
                 title: 'Chưa có cuộc trò chuyện nào',
                 subtitle:
-                    'Bạn có thể bấm "Nhắn tin HTX" tại trang sản phẩm, gian hàng hoặc đơn hàng để hỏi trực tiếp nhà vườn.',
+                    'Chọn nút nhắn tin trên trang sản phẩm, gian hàng hoặc đơn hàng để trao đổi với người bán.',
                 actionLabel: 'Khám phá nông sản',
                 onAction: () => context.go('/catalog'),
               );

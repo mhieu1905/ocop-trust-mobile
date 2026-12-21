@@ -263,7 +263,7 @@ class BatchTraceabilityResultScreen extends ConsumerWidget {
                                   Text(
                                     isRevoked
                                         ? (result.revokedReason ??
-                                            'Hợp tác xã đã phát lệnh thu hồi lô hàng này trên Blockchain. Vui lòng ngừng sử dụng và liên hệ gian hàng.')
+                                            'Gian hàng đã phát lệnh thu hồi lô hàng này trên Blockchain. Vui lòng ngừng sử dụng và liên hệ gian hàng.')
                                         : isValid
                                             ? 'Đã xác minh nguyên vẹn SHA-256 & Smart Contract OcopRegistry v2'
                                             : 'Dữ liệu lô hàng không khớp hoặc chứng nhận OCOP đã hết hiệu lực.',

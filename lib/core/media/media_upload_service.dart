@@ -11,7 +11,9 @@ enum MediaPurpose {
   review('REVIEW'),
   returnEvidence('RETURN_EVIDENCE'),
   chat('CHAT'),
-  businessLicense('BUSINESS_LICENSE');
+  businessLicense('BUSINESS_LICENSE'),
+  product('PRODUCT'),
+  ocopCertificate('OCOP_CERTIFICATE');
 
   const MediaPurpose(this.apiValue);
 

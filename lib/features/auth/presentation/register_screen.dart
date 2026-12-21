@@ -121,7 +121,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               ),
               const SizedBox(height: 6),
               const Text(
-                'Mua nông sản OCOP 3★–5★ chính gốc từ hợp tác xã địa phương.',
+                'Mua nông sản OCOP 3★–5★ chính gốc từ các nhà sản xuất địa phương.',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: AppColors.textSecondary, height: 1.4),
               ),

@@ -600,7 +600,7 @@ class _MyReviewsScreenState extends ConsumerState<MyReviewsScreen>
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   const Text(
-                                    'Phản hồi của Hợp tác xã:',
+                                    'Phản hồi của gian hàng:',
                                     style: TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w700,

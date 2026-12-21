@@ -26,14 +26,14 @@
 | 1 | Đăng Nhập, Đăng Ký, Xác Thực OTP, Quên & Đổi Mật Khẩu | `/login`, `/register`, `/verify-email`, `/forgot-password`, `/security/password` | `POST /auth/login`, `POST /auth/register`, `POST /auth/verify-email`, `POST /auth/resend-verification-otp`, `POST /auth/forgot-password`, `POST /auth/reset-password`, `PATCH /auth/change-password`, `POST /auth/refresh`, `POST /auth/logout`, `GET /auth/me` | ✅ Done (Đợt 1 + Đợt 6) |
 | 2 | Trang Chủ OCOP-Trust | `/` | `GET /categories`, `GET /products` | ✅ Done (Đợt 1) |
 | 3 | Danh Mục & Tìm Kiếm Nông Sản | `/catalog` | `GET /categories`, `GET /products` | ✅ Done (Đợt 1) |
-| 4 | Chi Tiết Sản Phẩm, Biến Thể, Thẻ HTX & Đánh Giá | `/products/:id` | `GET /products/:id`, `GET /products/:id/reviews`, `POST /cart/items`, `POST/DELETE /me/wishlist/:productId`, `POST/DELETE /me/following-shops/:shopId` | ✅ Done (Đợt 1 + Đợt 4) |
+| 4 | Chi Tiết Sản Phẩm, Biến Thể, Thẻ Gian Hàng & Đánh Giá | `/products/:id` | `GET /products/:id`, `GET /products/:id/reviews`, `POST /cart/items`, `POST/DELETE /me/wishlist/:productId`, `POST/DELETE /me/following-shops/:shopId` | ✅ Done (Đợt 1 + Đợt 4) |
 | 5 | Quét Mã QR & Xác Thực Sản Phẩm / Lô Sản Xuất Blockchain v2 | `/scan`, `/traceability/:hash`, `/traceability/batch/:hash` | `GET /traceability/verify/:hash`, `GET /traceability/batches/verify/:hash` (Timeline 5 chặng, `fileSha256` chứng nhận gốc, `scanStats` chống giả) | ✅ Done (Đợt 2 + Đợt 4) |
 | 6 | Giỏ Hàng Đa Gian Hàng | `/cart` | `GET/PATCH/DELETE /cart/*` | ✅ Done (Đợt 2) |
 | 7 | Thanh Toán, Kho Voucher, Chọn Gói ViettelPost & VietQR PayOS | `/checkout`, `/checkout/payos` | `GET /me/addresses`, `POST /orders/preview-shipping`, `GET /vouchers/available`, `POST /vouchers/preview`, `POST /orders/checkout`, `GET /orders/:id` | ✅ Done (Đợt 2 + Đợt 4) |
 | 8 | Danh Sách Đơn Mua & Trung Tâm Chi Tiết Vòng Đời Đơn Hàng | `/orders`, `/orders/:id` | `GET /orders`, `GET /orders/:id`, `GET /orders/:id/tracking`, `PATCH /orders/:id/cancel`, `PATCH /orders/:id/complete`, `GET /orders/:id/invoice` (PDF A4), `POST /reviews`, `POST /orders/:id/return-requests`, `POST /return-requests/:id/cancel`, `PATCH /return-requests/:id/ship`, `POST /return-requests/:id/escalate` | ✅ Done (Đợt 3 + Đợt 4) |
 | 9 | Trợ Lý AI Tư Vấn Nông Sản | `/assistant` | `POST /chatbot/sessions`, `POST /chatbot/sessions/:id/messages` | ✅ Done (Đợt 3) |
 | 10 | Tài Khoản, Hồ Sơ, Sổ Địa Chỉ & Cảnh Báo Thông Báo (`BATCH_RECALLED`) | `/account`, `/profile/edit`, `/addresses`, `/notifications` | `GET/PATCH /me`, `/me/addresses/*`, `/me/notifications/*`, `GET /notifications/stream` (SSE), `/media/*` | ✅ Done (Đợt 3 + Đợt 4) |
-| 11 | Gian Hàng Công Khai Hợp Tác Xã OCOP (`Public Shop Storefront`) | `/shops/:id` | `GET /shops/:id`, `GET /shops/:id/products`, `POST/DELETE /me/following-shops/:shopId` | ✅ Done (Đợt 4) |
+| 11 | Gian Hàng Công Khai OCOP (`Public Shop Storefront`) | `/shops/:id` | `GET /shops/:id`, `GET /shops/:id/products`, `POST/DELETE /me/following-shops/:shopId` | ✅ Done (Đợt 4) |
 | 12 | Danh Sách Sản Phẩm Yêu Thích & Gian Hàng Theo Dõi | `/favorites` | `GET /me/wishlist`, `POST /me/wishlist/check`, `POST/DELETE /me/wishlist/:productId`, `GET /me/following-shops`, `POST /me/following-shops/check`, `POST/DELETE /me/following-shops/:shopId` | ✅ Done (Đợt 4) |
 | 13 | Gợi Ý Thông Minh (`pgvector`), Lịch Sử AI & Đánh Giá Của Tôi | `/`, `/products/:id`, `/assistant`, `/reviews` | `GET /recommendations/for-you`, `/recommendations/products/:id/similar`, `/recommendations/products/:id/bought-together`, `GET/DELETE /chatbot/sessions*`, `GET /me/reviews/pending`, `GET /me/reviews`, `PATCH /reviews/:id` | ✅ Done (Đợt 7) |
 | 14 | Nhắn Tin Trực Tiếp Buyer ↔ Seller (Chat 1-1) | `/chats`, `/chats/:id` | `POST/GET /conversations`, `GET /conversations/unread-count`, `GET/POST /conversations/:id/messages` (polling `?after=`), `PATCH /conversations/:id/read`, `MediaPurpose.CHAT` | ✅ Done (Đợt 8) |
@@ -82,7 +82,7 @@
   - Gắn nút **"Nhắn tin"** từ `ProductDetailScreen`, `ShopStorefrontScreen`, `OrderDetailScreen` và hộp thư có badge chưa đọc tại `AccountScreen`.
 - **Đợt 9 — Bản đồ Nông sản OCOP 34 Tỉnh/Thành (`/ocop-map`):**
   - Chuyển bộ đường biên GIS chính thức 34 tỉnh/TP + Quần đảo Hoàng Sa (Đà Nẵng) & Trường Sa (Khánh Hòa) sang thuần Flutter `CustomPainter` + `InteractiveViewer` (0 dependency bản đồ ngoài, hỗ trợ phóng to/kéo và hit-test chạm chính xác từng tỉnh).
-  - Lọc theo 3 miền và hạng sao (3★–5★), chạm tỉnh mở BottomSheet xem thống kê sao, HTX tiêu biểu, đặc sản thực tế và nút chuyển thẳng sang `CatalogScreen` lọc sẵn `provinceCode`; gắn banner khám phá trên `HomeScreen`.
+  - Lọc theo 3 miền và hạng sao (3★–5★), chạm tỉnh mở BottomSheet xem thống kê sao, gian hàng tiêu biểu, đặc sản thực tế và nút chuyển thẳng sang `CatalogScreen` lọc sẵn `provinceCode`; gắn banner khám phá trên `HomeScreen`.
 
 ## 7. Tinh chỉnh giao diện mua sắm trên thiết bị Android
 
@@ -139,3 +139,15 @@
 - **Thanh tiến trình:** Căn ngang sáu mốc và đường nối theo mép trên, kể cả khi nhãn xuống dòng trên màn hình hẹp.
 - **Thông báo:** Việt hóa lý do PayOS quá hạn trên các đơn đã hủy, giữ nội dung lý do do người dùng hoặc gian hàng nhập. Màn chi tiết hiển thị lỗi tiếng Việt theo mã lỗi hoặc thao tác tương ứng.
 - **Vận chuyển:** Ẩn thẻ hành trình với đơn đã hủy chưa có mã vận đơn. Với đơn đã có vận đơn, người mua vẫn xem được lịch sử giao hàng.
+
+## 14. Kênh Người bán trên mobile
+
+- **Điểm vào:** Tài khoản → Kênh Người bán hoặc hồ sơ đăng ký đã duyệt. Các tuyến `/seller`, `/seller/products/new`, `/seller/products/:id`, `/seller/products/:id/edit` và `/seller/orders/:id` kiểm tra hồ sơ đã duyệt và gian hàng đang hoạt động qua `GET /seller/status`.
+- **Sản phẩm:** Xem và lọc danh sách phân trang, tạo bản nháp, cập nhật nội dung và quy cách, tải ảnh sản phẩm và ảnh chứng nhận OCOP, rồi gửi xét duyệt. API `GET/POST /seller/products`, `GET/PATCH /seller/products/:id`, `POST /seller/products/:id/submit` và quy trình tải tệp hiện có với mục đích `PRODUCT` hoặc `OCOP_CERTIFICATE`. Chỉ bản nháp và sản phẩm bị từ chối có thể chỉnh sửa theo quy tắc backend.
+- **Đơn bán:** Xem và lọc đơn phân trang, mở chi tiết đơn và hành trình vận chuyển, xác nhận, đóng gói tạo vận đơn, tùy chọn gắn lô sản xuất, hoặc hủy kèm lý do. Dùng `GET /seller/orders`, `GET /seller/orders/:id`, `PATCH /seller/orders/:id/status`, `GET /seller/products/:productId/batches` và `GET /orders/:id/tracking`. Với ViettelPost, trạng thái đang giao và đã giao do hãng vận chuyển cập nhật. Đơn PayOS cần thanh toán trước khi xác nhận hoặc đóng gói.
+- **Dữ liệu:** Dùng hợp đồng API và cơ sở dữ liệu hiện có.
+
+## 15. Cách gọi người bán và loại hình đăng ký
+
+- Giao diện dùng **gian hàng** hoặc **người bán** khi đề cập chung, bao gồm Trang chủ, sản phẩm, đơn mua, tin nhắn, đánh giá, bản đồ và truy xuất.
+- Biểu mẫu đăng ký mới yêu cầu chọn loại hình trước khi nộp. Hồ sơ đã lưu vẫn điền lại loại hình hợp lệ. **Hợp tác xã** tiếp tục là một lựa chọn với giá trị API `cooperative`.

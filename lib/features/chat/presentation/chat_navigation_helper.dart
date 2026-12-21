@@ -23,7 +23,7 @@ Future<void> openShopChat({
   if (!auth.isAuthenticated) {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('Vui lòng đăng nhập để nhắn tin với Hợp tác xã.'),
+        content: Text('Vui lòng đăng nhập để nhắn tin với gian hàng.'),
       ),
     );
     await context.push('/login');

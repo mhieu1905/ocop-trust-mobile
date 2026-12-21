@@ -10,14 +10,14 @@ enum SellerEntityType {
   final String apiValue;
   final String labelVi;
 
-  static SellerEntityType fromApi(String? raw) {
+  static SellerEntityType? fromApi(String? raw) {
     final normalized = raw?.trim().toLowerCase() ?? '';
     for (final value in SellerEntityType.values) {
       if (value.apiValue == normalized) {
         return value;
       }
     }
-    return SellerEntityType.cooperative;
+    return null;
   }
 }
 
@@ -121,6 +121,8 @@ class SellerApplicationStatusModel {
 
   bool get isPending => normalizedStatus == 'pending_review';
   bool get isApproved => normalizedStatus == 'approved';
+  bool get canAccessSellerChannel =>
+      isApproved && shop?.status.toUpperCase() == 'ACTIVE';
   bool get isRejected => normalizedStatus == 'rejected';
   bool get isSuspended => normalizedStatus == 'suspended';
 

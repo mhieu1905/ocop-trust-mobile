@@ -1265,7 +1265,7 @@ class _ShopInfoCard extends ConsumerWidget {
                 ),
                 icon: const Icon(Icons.chat_bubble_outline_rounded, size: 16),
                 label: const Text(
-                  'Nhắn tin hỏi Hợp tác xã',
+                  'Nhắn tin với gian hàng',
                   style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
                 ),
               ),

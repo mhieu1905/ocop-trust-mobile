@@ -32,7 +32,7 @@ class FavoritesScreen extends ConsumerWidget {
           icon: Icons.favorite_border_rounded,
           title: 'Đăng nhập để lưu danh sách yêu thích',
           subtitle:
-              'Lưu lại các nông sản OCOP tâm đắc và theo dõi Hợp tác xã bạn tin tưởng.',
+              'Lưu lại các nông sản OCOP tâm đắc và theo dõi gian hàng bạn tin tưởng.',
           actionLabel: 'Đăng nhập',
           onAction: () => context.push('/login'),
         ),
@@ -216,7 +216,7 @@ class _FollowedShopsTab extends ConsumerWidget {
             icon: Icons.storefront_outlined,
             title: 'Chưa theo dõi gian hàng nào',
             subtitle:
-                'Theo dõi các Hợp tác xã OCOP để truy cập nhanh gian hàng và sản phẩm mới.',
+                'Theo dõi các gian hàng OCOP để truy cập nhanh gian hàng và sản phẩm mới.',
             actionLabel: 'Khám phá ngay',
             onAction: () => context.go('/catalog'),
           );

@@ -1108,7 +1108,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
             actions: [
               if (order.shopId.isNotEmpty)
                 IconButton(
-                  tooltip: 'Nhắn tin với HTX',
+                  tooltip: 'Nhắn tin với gian hàng',
                   onPressed: () => openShopChat(
                     context: context,
                     ref: ref,
@@ -1677,11 +1677,7 @@ class _OrderLifecycleStepperCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (order.isCancelled) {
-      final reason = order.cancelledReason?.trim();
-      final reasonLabel =
-          reason == 'Auto-cancelled due to payment expiration (PayOS)'
-              ? 'Đơn hàng tự động bị hủy do hết thời hạn thanh toán qua PayOS.'
-              : reason;
+      final reasonLabel = order.cancelledReasonLabel;
       return SurfaceCard(
         color: AppColors.statusDangerSoft.withValues(alpha: 0.6),
         borderColor: AppColors.statusDanger.withValues(alpha: 0.35),
@@ -1701,7 +1697,7 @@ class _OrderLifecycleStepperCard extends StatelessWidget {
                       color: AppColors.statusDanger,
                     ),
                   ),
-                  if (reasonLabel != null && reasonLabel.isNotEmpty)
+                  if (reasonLabel != null)
                     Text(
                       'Lý do: $reasonLabel',
                       style: const TextStyle(

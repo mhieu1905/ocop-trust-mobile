@@ -585,7 +585,7 @@ class _HeroBanner extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Đặc sản OCOP từ hợp tác xã',
+                        'Đặc sản từ các gian hàng OCOP',
                         style: TextStyle(
                           fontSize: 21,
                           height: 1.22,

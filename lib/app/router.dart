@@ -27,6 +27,9 @@ import '../features/orders/presentation/order_detail_screen.dart';
 import '../features/orders/presentation/orders_screen.dart';
 import '../features/orders/presentation/my_return_requests_screen.dart';
 import '../features/reviews/presentation/my_reviews_screen.dart';
+import '../features/seller/presentation/seller_channel_screen.dart';
+import '../features/seller/presentation/seller_order_screen.dart';
+import '../features/seller/presentation/seller_product_screen.dart';
 import '../features/seller_onboarding/presentation/seller_onboarding_screen.dart';
 import '../features/shop/presentation/favorites_screen.dart';
 import '../features/shop/presentation/shop_storefront_screen.dart';
@@ -315,5 +318,41 @@ List<RouteBase> _fullScreenRoutes(GlobalKey<NavigatorState> rootNavigatorKey) =>
         parentNavigatorKey: rootNavigatorKey,
         path: 'seller/onboarding',
         builder: (context, state) => const SellerOnboardingScreen(),
+      ),
+      GoRoute(
+        parentNavigatorKey: rootNavigatorKey,
+        path: 'seller',
+        builder: (context, state) =>
+            const SellerAccess(child: SellerChannelScreen()),
+        routes: [
+          GoRoute(
+            path: 'products/new',
+            builder: (context, state) =>
+                const SellerAccess(child: SellerProductEditor()),
+          ),
+          GoRoute(
+            path: 'products/:id',
+            builder: (context, state) => SellerAccess(
+              child: SellerProductScreen(id: state.pathParameters['id']!),
+            ),
+            routes: [
+              GoRoute(
+                path: 'edit',
+                builder: (context, state) => SellerAccess(
+                  child: SellerProductScreen(
+                    id: state.pathParameters['id']!,
+                    edit: true,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          GoRoute(
+            path: 'orders/:id',
+            builder: (context, state) => SellerAccess(
+              child: SellerOrderScreen(id: state.pathParameters['id']!),
+            ),
+          ),
+        ],
       ),
     ];

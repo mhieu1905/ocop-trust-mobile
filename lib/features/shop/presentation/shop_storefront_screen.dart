@@ -17,7 +17,7 @@ import '../../catalog/presentation/widgets/product_card.dart';
 import '../../chat/presentation/chat_navigation_helper.dart';
 import '../data/shop_api.dart';
 
-/// Public OCOP Cooperative / Shop Storefront screen wired to
+/// Public OCOP shop storefront screen wired to
 /// `GET /shops/:id`, `GET /shops/:id/products`, and `POST/DELETE /me/following-shops/:id`.
 class ShopStorefrontScreen extends ConsumerStatefulWidget {
   const ShopStorefrontScreen({super.key, required this.shopId});
@@ -145,7 +145,7 @@ class _ShopStorefrontScreenState extends ConsumerState<ShopStorefrontScreen> {
         loading: () => Scaffold(
           appBar: AppBar(title: const Text('Gian hàng OCOP')),
           body: const LoadingStateView(
-            message: 'Đang tải hồ sơ Hợp tác xã / Gian hàng...',
+            message: 'Đang tải thông tin gian hàng...',
           ),
         ),
         error: (error, _) => Scaffold(

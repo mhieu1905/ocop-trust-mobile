@@ -40,7 +40,7 @@ class _SellerOnboardingScreenState
   final _bankAccountHolderCtrl = TextEditingController();
   final ImagePicker _imagePicker = ImagePicker();
 
-  SellerEntityType _sellerType = SellerEntityType.cooperative;
+  SellerEntityType? _sellerType;
   String? _selectedProvinceId;
   String _selectedProvinceName = '';
   String? _selectedWardId;
@@ -356,6 +356,16 @@ class _SellerOnboardingScreenState
   }
 
   Future<void> _submitForm({required bool isResubmit}) async {
+    final sellerType = _sellerType;
+    if (sellerType == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Vui lòng chọn loại hình kinh doanh.'),
+          backgroundColor: AppColors.statusDanger,
+        ),
+      );
+      return;
+    }
     if (!_formKey.currentState!.validate()) {
       return;
     }
@@ -383,7 +393,7 @@ class _SellerOnboardingScreenState
     setState(() => _isSubmitting = true);
     try {
       final payload = RegisterSellerPayload(
-        sellerType: _sellerType,
+        sellerType: sellerType,
         legalName: _legalNameCtrl.text,
         taxCode: _taxCodeCtrl.text,
         businessLicenseMediaId: _businessLicenseMediaId,
@@ -449,7 +459,7 @@ class _SellerOnboardingScreenState
           icon: Icons.storefront_outlined,
           title: 'Vui lòng đăng nhập',
           subtitle:
-              'Đăng nhập tài khoản OCOP-Trust để nộp hồ sơ trở thành Chủ thể / Hợp tác xã bán hàng.',
+              'Đăng nhập tài khoản OCOP-Trust để nộp hồ sơ đăng ký bán hàng.',
           actionLabel: 'Đăng nhập ngay',
           onAction: () => context.push('/login'),
         ),
@@ -507,11 +517,11 @@ class _SellerOnboardingScreenState
               subtitle:
                   'Chúc mừng! Gian hàng của bạn đã sẵn sàng hoạt động trên hệ sinh thái OCOP-Trust.',
               onRefresh: () => ref.invalidate(sellerApplicationStatusProvider),
-              primaryActionLabel: (status.shop?.id.isNotEmpty ?? false)
-                  ? 'Xem gian hàng công khai'
+              primaryActionLabel: status.canAccessSellerChannel
+                  ? 'Mở Kênh Người bán'
                   : null,
-              onPrimaryAction: (status.shop?.id.isNotEmpty ?? false)
-                  ? () => context.push('/shops/${status.shop!.id}')
+              onPrimaryAction: status.canAccessSellerChannel
+                  ? () => context.push('/seller')
                   : null,
             );
           }
@@ -598,7 +608,7 @@ class _SellerOnboardingScreenState
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Mở gian hàng Hợp tác xã / Chủ thể OCOP',
+                                'Mở gian hàng OCOP',
                                 style: TextStyle(
                                   fontWeight: FontWeight.w800,
                                   fontSize: 14.5,
@@ -663,8 +673,8 @@ class _SellerOnboardingScreenState
                       TextFormField(
                         controller: _legalNameCtrl,
                         decoration: const InputDecoration(
-                          labelText: 'Tên pháp lý / Hợp tác xã *',
-                          hintText: 'VD: HTX Nông sản Sạch Tây Bắc',
+                          labelText: 'Tên pháp lý *',
+                          hintText: 'Nhập tên theo giấy tờ đăng ký',
                         ),
                         validator: (value) {
                           if (value == null || value.trim().length < 2) {
@@ -683,7 +693,7 @@ class _SellerOnboardingScreenState
                       ),
                       const SizedBox(height: 14),
                       const Text(
-                        'Ảnh giấy phép kinh doanh / Chứng nhận HTX',
+                        'Ảnh giấy tờ đăng ký theo loại hình',
                         style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w600,
@@ -896,7 +906,7 @@ class _SellerOnboardingScreenState
                         textCapitalization: TextCapitalization.characters,
                         decoration: const InputDecoration(
                           labelText: 'Tên chủ tài khoản (VIẾT HOA KHÔNG DẤU) *',
-                          hintText: 'VD: HTX NONG SAN TAY BAC',
+                          hintText: 'Nhập tên theo thông tin ngân hàng',
                         ),
                         validator: (value) {
                           if (value == null || value.trim().length < 2) {
@@ -1056,6 +1066,11 @@ class _StatusSummaryView extends StatelessWidget {
                     label: Text(primaryActionLabel!),
                   ),
                 ],
+                if (status.isApproved && shop?.id.isNotEmpty == true)
+                  TextButton(
+                    onPressed: () => context.push('/shops/${shop!.id}'),
+                    child: const Text('Xem gian hàng công khai'),
+                  ),
               ],
             ),
           ),
@@ -1075,7 +1090,8 @@ class _StatusSummaryView extends StatelessWidget {
                 const SizedBox(height: 12),
                 _SummaryInfoRow(
                   label: 'Loại hình',
-                  value: SellerEntityType.fromApi(status.sellerType).labelVi,
+                  value: SellerEntityType.fromApi(status.sellerType)?.labelVi ??
+                      'Chưa xác định',
                 ),
                 _SummaryInfoRow(
                   label: 'Tên pháp lý',

@@ -253,7 +253,7 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
         ref.watch(authControllerProvider.select((s) => s.user?.id)) ?? '';
     final shopName = widget.args?.shopName?.trim().isNotEmpty == true
         ? widget.args!.shopName!.trim()
-        : 'Hợp tác xã OCOP';
+        : 'Gian hàng OCOP';
 
     return Scaffold(
       appBar: AppBar(
@@ -305,7 +305,7 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
                             icon: Icons.chat_outlined,
                             title: 'Bắt đầu cuộc trò chuyện',
                             subtitle:
-                                'Gửi tin nhắn cho Hợp tác xã để hỏi về mùa vụ, quy cách đóng gói hoặc đơn hàng của bạn.',
+                                'Gửi tin nhắn cho gian hàng để hỏi về mùa vụ, quy cách đóng gói hoặc đơn hàng của bạn.',
                           )
                         : ListView.builder(
                             controller: _scrollController,
@@ -444,7 +444,7 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
                         textInputAction: TextInputAction.send,
                         onSubmitted: (_) => _send(),
                         decoration: InputDecoration(
-                          hintText: 'Nhập tin nhắn cho Hợp tác xã...',
+                          hintText: 'Nhập tin nhắn…',
                           filled: true,
                           fillColor: AppColors.surfaceCanvas,
                           contentPadding: const EdgeInsets.symmetric(

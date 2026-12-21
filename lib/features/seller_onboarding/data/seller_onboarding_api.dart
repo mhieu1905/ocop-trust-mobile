@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_client.dart';
+import '../../auth/presentation/auth_controller.dart';
 import 'seller_onboarding_models.dart';
 
 /// Seller onboarding API wired to `GET /seller/status`,
@@ -53,5 +54,6 @@ final sellerOnboardingApiProvider = Provider<SellerOnboardingApi>((ref) {
 /// Loads the authenticated user's current seller onboarding application status.
 final sellerApplicationStatusProvider =
     FutureProvider.autoDispose<SellerApplicationStatusModel>((ref) async {
+  ref.watch(authControllerProvider.select((state) => state.user?.id));
   return ref.watch(sellerOnboardingApiProvider).getStatus();
 });
