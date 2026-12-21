@@ -83,6 +83,7 @@ class ReturnRequestSummaryModel {
     required this.requestType,
     required this.reason,
     this.orderId,
+    this.orderNo,
     this.description,
     this.evidenceUrls = const <String>[],
     this.requestedAmount = 0,
@@ -102,6 +103,7 @@ class ReturnRequestSummaryModel {
 
   final String id;
   final String? orderId;
+  final String? orderNo;
   final String status;
   final String requestType;
   final String reason;
@@ -191,9 +193,12 @@ class ReturnRequestSummaryModel {
 
   factory ReturnRequestSummaryModel.fromJson(Map<String, dynamic> json) {
     final rawEvidence = json['evidenceUrls'];
+    final order = json['order'];
     return ReturnRequestSummaryModel(
       id: json['id']?.toString() ?? '',
       orderId: json['orderId']?.toString(),
+      orderNo:
+          order is Map<String, dynamic> ? order['orderNo']?.toString() : null,
       status: json['status']?.toString() ?? 'PENDING',
       requestType:
           (json['requestType'] ?? json['type'])?.toString() ?? 'REFUND_ONLY',
@@ -205,13 +210,8 @@ class ReturnRequestSummaryModel {
               .where((e) => e.trim().isNotEmpty)
               .toList()
           : const <String>[],
-      requestedAmount: (json['requestedAmount'] as num?) ??
-          num.tryParse('${json['requestedAmount']}') ??
-          0,
-      refundAmount: json['refundAmount'] != null
-          ? (json['refundAmount'] as num?) ??
-              num.tryParse('${json['refundAmount']}')
-          : null,
+      requestedAmount: num.tryParse('${json['requestedAmount']}') ?? 0,
+      refundAmount: num.tryParse('${json['refundAmount']}'),
       sellerNote:
           (json['sellerNote'] ?? json['sellerRejectReason'])?.toString(),
       sellerRespondedAt: json['sellerRespondedAt'] != null

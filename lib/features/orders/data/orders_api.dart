@@ -42,6 +42,35 @@ class OrdersApi {
     return response.data;
   }
 
+  Future<({List<ReturnRequestSummaryModel> items, bool hasNextPage})>
+      getMyReturnRequests({required int page}) async {
+    const pageSize = 20;
+    final response = await _apiClient.get<List<ReturnRequestSummaryModel>>(
+      '/me/return-requests',
+      queryParameters: {'page': page, 'limit': pageSize},
+      parser: (raw) => (raw as List)
+          .map(
+            (item) => ReturnRequestSummaryModel.fromJson(item as Map<String, dynamic>),
+          )
+          .toList(),
+    );
+    final pagination = response.pagination;
+    return (
+      items: response.data,
+      hasNextPage: pagination != null &&
+          (pagination.hasNextPage || page * pageSize < pagination.total),
+    );
+  }
+
+  Future<ReturnRequestSummaryModel> getMyReturnRequest(String id) async {
+    final response = await _apiClient.get<ReturnRequestSummaryModel>(
+      '/me/return-requests/$id',
+      parser: (raw) =>
+          ReturnRequestSummaryModel.fromJson(raw as Map<String, dynamic>),
+    );
+    return response.data;
+  }
+
   Future<OrderModel> getOrderDetail(String orderId) async {
     final response = await _apiClient.get<OrderModel>(
       '/orders/$orderId',
@@ -233,7 +262,8 @@ class OrdersApi {
     );
     final resolvedSandboxPrefix =
         '${sandboxDir.resolveSymbolicLinksSync()}${Platform.pathSeparator}';
-    final targetFile = File('${sandboxDir.path}${Platform.pathSeparator}$safeFilename');
+    final targetFile =
+        File('${sandboxDir.path}${Platform.pathSeparator}$safeFilename');
     final resolvedTargetParent =
         '${targetFile.parent.resolveSymbolicLinksSync()}${Platform.pathSeparator}';
 
@@ -280,3 +310,13 @@ final orderTrackingProvider =
     return ref.watch(ordersApiProvider).getOrderTracking(orderId);
   },
 );
+
+final myReturnRequestsProvider =
+    FutureProvider.autoDispose.family((ref, int page) {
+  return ref.watch(ordersApiProvider).getMyReturnRequests(page: page);
+});
+
+final myReturnRequestProvider =
+    FutureProvider.autoDispose.family((ref, String id) {
+  return ref.watch(ordersApiProvider).getMyReturnRequest(id);
+});

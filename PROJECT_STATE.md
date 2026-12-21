@@ -109,3 +109,11 @@
 - **Trạng thái mất mạng & Tự khôi phục (`NetworkStatusNotifier`, `OfflineConnectivityBanner`):** Móc trực tiếp vào `ApiClient` interceptor để phát hiện mất kết nối tức thì, hiện banner toàn ứng dụng với nút **Thử lại**, tự thăm dò khôi phục định kỳ khi offline và tự ẩn sau khi kết nối lại.
 - **Thông báo nổi thời gian thực toàn ứng dụng (`UnreadNotificationCountNotifier`, `InAppNotificationBanner`):** Nâng cấp luồng SSE `GET /notifications/stream` tự động parse `NotificationModel`, tự reconnect với exponential backoff khi rớt mạng/có mạng trở lại, hiển thị floating banner toàn app (giao diện đỏ khẩn cấp cho `BATCH_RECALLED`) và chạm điều hướng thẳng tới đúng màn hình đích.
 - **Bảo vệ sinh trắc học (`local_auth`, `BiometricGuardService`, `MainActivity` → `FlutterFragmentActivity`):** Bổ sung công tắc bật/tắt **Vân tay / Face ID** trên `AccountScreen` và yêu cầu xác thực sinh trắc học (khi người dùng bật) trước khi cập nhật tài khoản ngân hàng hoàn tiền (`EditProfileScreen`) hoặc đổi mật khẩu (`ChangePasswordScreen`).
+
+## 10. Hoàn thiện trạng thái PayOS và theo dõi trả hàng, hoàn tiền
+
+- **Mục tiêu nghiệp vụ:** Giúp người mua biết khi nào có thể tiếp tục thanh toán và theo dõi các yêu cầu hậu mãi từ Tài khoản.
+- **Database/Entity:** Dùng dữ liệu đơn hàng và yêu cầu trả hàng hiện có.
+- **API (người mua):** `GET /orders/:id` cho trạng thái PayOS. `GET /me/return-requests` cho danh sách phân trang và `GET /me/return-requests/:id` cho chi tiết.
+- **PayOS:** Kiểm tra trạng thái các đơn trong phiên ngay khi mở màn hình và khi ứng dụng trở về tiền cảnh. Dừng truy vấn định kỳ khi đã thanh toán, hết hạn, bị hủy, thất bại hoặc chuyển sang xử lý hoàn tiền.
+- **Tài khoản:** Mục **Trả hàng và hoàn tiền** mở `/return-requests`, từ đó người mua xem hồ sơ tại `/return-requests/:id` và mở đơn tương ứng để thao tác.

@@ -12,7 +12,7 @@ import '../data/checkout_api.dart';
 import '../data/checkout_models.dart';
 
 /// Displays VietQR payment code, manual transfer info, external PayOS link,
-/// and live polling against `GET /orders/:id` until payment status becomes `PAID`.
+/// and refreshes the checkout orders until they reach a terminal payment state.
 class PayOsPaymentScreen extends ConsumerStatefulWidget {
   const PayOsPaymentScreen({super.key, required this.checkoutResult});
 
@@ -22,72 +22,114 @@ class PayOsPaymentScreen extends ConsumerStatefulWidget {
   ConsumerState<PayOsPaymentScreen> createState() => _PayOsPaymentScreenState();
 }
 
-class _PayOsPaymentScreenState extends ConsumerState<PayOsPaymentScreen> {
+class _PayOsPaymentScreenState extends ConsumerState<PayOsPaymentScreen>
+    with WidgetsBindingObserver {
   Timer? _pollingTimer;
-  bool _isPaid = false;
+  late List<CheckoutOrderSummary> _orders;
+  bool _foreground = true;
   bool _isChecking = false;
+  bool _spinnerVisible = false;
 
-  String? get _primaryOrderId => widget.checkoutResult.orders.isNotEmpty
-      ? widget.checkoutResult.orders.first.id
-      : null;
+  bool get _isPaid =>
+      _orders.isNotEmpty && _orders.every((order) => order.isPaid);
+
+  String? get _terminalMessage {
+    if (_orders.any((order) => order.paymentStatus == 'REFUND_PENDING')) {
+      return 'Đang hoàn tiền';
+    }
+    if (_orders.any((order) => order.paymentStatus == 'REFUNDED')) {
+      return 'Đã hoàn tiền';
+    }
+    if (_orders.any(
+      (order) => order.cancelledReason ==
+          'Auto-cancelled due to payment expiration (PayOS)',
+    )) {
+      return 'Đã hết hạn thanh toán';
+    }
+    if (_orders.any((order) => order.orderStatus == 'CANCELLED')) {
+      return 'Đơn hàng đã bị hủy';
+    }
+    if (_orders.any((order) => order.paymentStatus == 'FAILED')) {
+      return 'Thanh toán thất bại';
+    }
+    return null;
+  }
 
   @override
   void initState() {
     super.initState();
+    _orders = widget.checkoutResult.orders;
+    WidgetsBinding.instance.addObserver(this);
     _startPolling();
+    unawaited(_checkPaymentStatus(silent: true));
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _pollingTimer?.cancel();
     super.dispose();
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _foreground = state == AppLifecycleState.resumed;
+    _startPolling();
+    if (_foreground) {
+      unawaited(_checkPaymentStatus(silent: true));
+    }
+  }
+
   void _startPolling() {
-    if (_primaryOrderId == null) {
+    _pollingTimer?.cancel();
+    if (!_foreground ||
+        _orders.isEmpty ||
+        _isPaid ||
+        _terminalMessage != null) {
       return;
     }
-    _pollingTimer?.cancel();
     _pollingTimer = Timer.periodic(const Duration(seconds: 4), (_) {
-      _checkPaymentStatus(silent: true);
+      unawaited(_checkPaymentStatus(silent: true));
     });
   }
 
   Future<void> _checkPaymentStatus({bool silent = false}) async {
-    final orderId = _primaryOrderId;
-    if (orderId == null || _isPaid || _isChecking) {
-      return;
-    }
+    if (_orders.isEmpty || _isChecking) return;
 
-    if (!silent) {
-      setState(() => _isChecking = true);
-    }
-
+    _isChecking = true;
+    if (!silent) setState(() => _spinnerVisible = true);
     try {
-      final order = await ref.read(checkoutApiProvider).getOrderStatus(orderId);
-      if (!mounted) {
-        return;
-      }
-      if (order.isPaid) {
+      final api = ref.read(checkoutApiProvider);
+      final orders = await Future.wait(
+        _orders.map((order) => api.getOrderStatus(order.id)),
+      );
+      if (!mounted) return;
+      final wasPaid = _isPaid;
+      setState(() => _orders = orders);
+      if (!wasPaid && _isPaid) unawaited(HapticFeedback.heavyImpact());
+      if (_isPaid || _terminalMessage != null) {
         _pollingTimer?.cancel();
-        await HapticFeedback.heavyImpact();
-        setState(() {
-          _isPaid = true;
-          _isChecking = false;
-        });
       } else if (!silent) {
-        setState(() => _isChecking = false);
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text(
-              'Hệ thống chưa ghi nhận giao dịch. Vui lòng đợi vài giây sau khi chuyển khoản.',
+              'Hệ thống chưa ghi nhận giao dịch. Vui lòng kiểm tra lại sau.',
             ),
           ),
         );
       }
     } catch (_) {
       if (mounted && !silent) {
-        setState(() => _isChecking = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Chưa thể kiểm tra thanh toán. Vui lòng thử lại.'),
+          ),
+        );
+      }
+    } finally {
+      _isChecking = false;
+      if (mounted && _spinnerVisible) {
+        setState(() => _spinnerVisible = false);
       }
     }
   }
@@ -123,13 +165,39 @@ class _PayOsPaymentScreenState extends ConsumerState<PayOsPaymentScreen> {
   Widget build(BuildContext context) {
     final result = widget.checkoutResult;
     final info = result.paymentInfo;
+    final terminalMessage = _terminalMessage;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Thanh toán VietQR PayOS')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
         children: [
-          if (_isPaid)
+          if (terminalMessage != null)
+            SurfaceCard(
+              child: Column(
+                children: [
+                  Text(
+                    terminalMessage,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Xem đơn mua để kiểm tra trạng thái của từng đơn.',
+                  ),
+                  const SizedBox(height: 16),
+                  ElevatedButton(
+                    onPressed: () => context.go('/orders'),
+                    child: const Text('Xem đơn mua của tôi'),
+                  ),
+                  TextButton(
+                    onPressed:
+                        _spinnerVisible ? null : () => _checkPaymentStatus(),
+                    child: const Text('Kiểm tra lại trạng thái'),
+                  ),
+                ],
+              ),
+            )
+          else if (_isPaid)
             SurfaceCard(
               color: AppColors.brandPrimaryTint,
               borderColor: AppColors.brandPrimary.withValues(alpha: 0.35),
@@ -342,8 +410,8 @@ class _PayOsPaymentScreenState extends ConsumerState<PayOsPaymentScreen> {
             ],
             const SizedBox(height: 18),
             ElevatedButton.icon(
-              onPressed: _isChecking ? null : () => _checkPaymentStatus(),
-              icon: _isChecking
+              onPressed: _spinnerVisible ? null : () => _checkPaymentStatus(),
+              icon: _spinnerVisible
                   ? const SizedBox(
                       width: 18,
                       height: 18,

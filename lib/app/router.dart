@@ -25,6 +25,7 @@ import '../features/notifications/presentation/notifications_screen.dart';
 import '../features/ocop_map/presentation/ocop_map_screen.dart';
 import '../features/orders/presentation/order_detail_screen.dart';
 import '../features/orders/presentation/orders_screen.dart';
+import '../features/orders/presentation/my_return_requests_screen.dart';
 import '../features/reviews/presentation/my_reviews_screen.dart';
 import '../features/seller_onboarding/presentation/seller_onboarding_screen.dart';
 import '../features/shop/presentation/favorites_screen.dart';
@@ -198,6 +199,18 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           final result = state.extra as CheckoutResponseModel;
           return PayOsPaymentScreen(checkoutResult: result);
         },
+      ),
+      GoRoute(
+        path: '/return-requests',
+        builder: (context, state) => const MyReturnRequestsScreen(),
+        routes: [
+          GoRoute(
+            path: ':id',
+            builder: (context, state) => MyReturnRequestDetailScreen(
+              requestId: state.pathParameters['id']!,
+            ),
+          ),
+        ],
       ),
       GoRoute(
         path: '/orders',

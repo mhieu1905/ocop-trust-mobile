@@ -333,6 +333,14 @@ class AccountScreen extends ConsumerWidget {
                           ),
                           const Divider(height: 1, indent: 64),
                           _AccountMenuRow(
+                            icon: Icons.assignment_return_outlined,
+                            iconBg: AppColors.brandGoldSoft,
+                            iconColor: AppColors.brandGoldDark,
+                            title: 'Trả hàng và hoàn tiền',
+                            onTap: () => context.push('/return-requests'),
+                          ),
+                          const Divider(height: 1, indent: 64),
+                          _AccountMenuRow(
                             icon: Icons.rate_review_outlined,
                             iconBg: AppColors.brandGoldSoft,
                             iconColor: AppColors.brandGoldDark,
