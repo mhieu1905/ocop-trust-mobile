@@ -39,7 +39,9 @@ import '../shared/widgets/app_shell.dart';
 /// Application GoRouter configuration with a 5-tab persistent Consumer shell
 /// and Deep Linking support for OCOP-Trust web & `ocoptrust://` URIs.
 final appRouterProvider = Provider<GoRouter>((ref) {
+  final rootNavigatorKey = GlobalKey<NavigatorState>();
   return GoRouter(
+    navigatorKey: rootNavigatorKey,
     initialLocation: '/',
     redirect: (context, state) {
       return DeepLinkParser.resolveRedirectPath(state.uri);
@@ -80,6 +82,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/',
                 builder: (context, state) => const HomeScreen(),
+                routes: _fullScreenRoutes(rootNavigatorKey),
               ),
             ],
           ),
@@ -117,45 +120,61 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           ),
         ],
       ),
+    ],
+  );
+});
+
+// Full-screen locations keep the home shell underneath when opened directly.
+// Imperative pushes still render above the caller on the root navigator.
+List<RouteBase> _fullScreenRoutes(GlobalKey<NavigatorState> rootNavigatorKey) =>
+    [
       GoRoute(
-        path: '/login',
+        parentNavigatorKey: rootNavigatorKey,
+        path: 'login',
         builder: (context, state) => const LoginScreen(),
       ),
       GoRoute(
-        path: '/register',
+        parentNavigatorKey: rootNavigatorKey,
+        path: 'register',
         builder: (context, state) => const RegisterScreen(),
       ),
       GoRoute(
-        path: '/verify-email',
+        parentNavigatorKey: rootNavigatorKey,
+        path: 'verify-email',
         builder: (context, state) {
           final email = state.uri.queryParameters['email'] ?? '';
           return VerifyEmailScreen(email: email);
         },
       ),
       GoRoute(
-        path: '/forgot-password',
+        parentNavigatorKey: rootNavigatorKey,
+        path: 'forgot-password',
         builder: (context, state) => const ForgotPasswordScreen(),
       ),
       GoRoute(
-        path: '/security/password',
+        parentNavigatorKey: rootNavigatorKey,
+        path: 'security/password',
         builder: (context, state) => const ChangePasswordScreen(),
       ),
       GoRoute(
-        path: '/products/:id',
+        parentNavigatorKey: rootNavigatorKey,
+        path: 'products/:id',
         builder: (context, state) {
           final productId = state.pathParameters['id'] ?? '';
           return ProductDetailScreen(productId: productId);
         },
       ),
       GoRoute(
-        path: '/shops/:id',
+        parentNavigatorKey: rootNavigatorKey,
+        path: 'shops/:id',
         builder: (context, state) {
           final shopId = state.pathParameters['id'] ?? '';
           return ShopStorefrontScreen(shopId: shopId);
         },
       ),
       GoRoute(
-        path: '/favorites',
+        parentNavigatorKey: rootNavigatorKey,
+        path: 'favorites',
         builder: (context, state) {
           final tab = state.uri.queryParameters['tab'];
           return FavoritesScreen(
@@ -164,28 +183,32 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         },
       ),
       GoRoute(
-        path: '/traceability/verify/:hash',
+        parentNavigatorKey: rootNavigatorKey,
+        path: 'traceability/verify/:hash',
         redirect: (context, state) {
           final hash = state.pathParameters['hash'] ?? '';
           return '/traceability/${hash.toLowerCase()}';
         },
       ),
       GoRoute(
-        path: '/traceability/batch/:hash',
+        parentNavigatorKey: rootNavigatorKey,
+        path: 'traceability/batch/:hash',
         builder: (context, state) {
           final hash = state.pathParameters['hash'] ?? '';
           return BatchTraceabilityResultScreen(hash: hash);
         },
       ),
       GoRoute(
-        path: '/traceability/:hash',
+        parentNavigatorKey: rootNavigatorKey,
+        path: 'traceability/:hash',
         builder: (context, state) {
           final hash = state.pathParameters['hash'] ?? '';
           return TraceabilityResultScreen(hash: hash);
         },
       ),
       GoRoute(
-        path: '/checkout',
+        parentNavigatorKey: rootNavigatorKey,
+        path: 'checkout',
         builder: (context, state) {
           final args = state.extra is CheckoutRouteArgs
               ? state.extra as CheckoutRouteArgs
@@ -194,7 +217,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         },
       ),
       GoRoute(
-        path: '/checkout/payos',
+        parentNavigatorKey: rootNavigatorKey,
+        path: 'checkout/payos',
         builder: (context, state) {
           final result = state.extra;
           if (result is! CheckoutResponseModel || result.orders.isEmpty) {
@@ -204,7 +228,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         },
       ),
       GoRoute(
-        path: '/return-requests',
+        parentNavigatorKey: rootNavigatorKey,
+        path: 'return-requests',
         builder: (context, state) => const MyReturnRequestsScreen(),
         routes: [
           GoRoute(
@@ -216,48 +241,58 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ],
       ),
       GoRoute(
-        path: '/orders',
+        parentNavigatorKey: rootNavigatorKey,
+        path: 'orders',
         builder: (context, state) => const OrdersScreen(),
       ),
       GoRoute(
-        path: '/orders/:id',
+        parentNavigatorKey: rootNavigatorKey,
+        path: 'orders/:id',
         builder: (context, state) {
           final orderId = state.pathParameters['id'] ?? '';
           return OrderDetailScreen(
             orderId: orderId,
-            requestReturnOnOpen: state.uri.queryParameters['requestReturn'] == 'true',
+            requestReturnOnOpen:
+                state.uri.queryParameters['requestReturn'] == 'true',
           );
         },
       ),
       GoRoute(
-        path: '/assistant',
+        parentNavigatorKey: rootNavigatorKey,
+        path: 'assistant',
         builder: (context, state) => const AssistantScreen(),
       ),
       GoRoute(
-        path: '/addresses',
+        parentNavigatorKey: rootNavigatorKey,
+        path: 'addresses',
         builder: (context, state) => const AddressBookScreen(),
       ),
       GoRoute(
-        path: '/profile/edit',
+        parentNavigatorKey: rootNavigatorKey,
+        path: 'profile/edit',
         builder: (context, state) => const EditProfileScreen(),
       ),
       GoRoute(
-        path: '/notifications',
+        parentNavigatorKey: rootNavigatorKey,
+        path: 'notifications',
         builder: (context, state) => const NotificationsScreen(),
       ),
       GoRoute(
-        path: '/reviews',
+        parentNavigatorKey: rootNavigatorKey,
+        path: 'reviews',
         builder: (context, state) {
           final tab = state.uri.queryParameters['tab'];
           return MyReviewsScreen(initialTabIndex: tab == 'mine' ? 1 : 0);
         },
       ),
       GoRoute(
-        path: '/chats',
+        parentNavigatorKey: rootNavigatorKey,
+        path: 'chats',
         builder: (context, state) => const ChatListScreen(),
       ),
       GoRoute(
-        path: '/chats/:id',
+        parentNavigatorKey: rootNavigatorKey,
+        path: 'chats/:id',
         builder: (context, state) {
           final conversationId = state.pathParameters['id'] ?? '';
           final args = state.extra is ChatRoomRouteArgs
@@ -267,17 +302,18 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         },
       ),
       GoRoute(
-        path: '/ocop-map',
+        parentNavigatorKey: rootNavigatorKey,
+        path: 'ocop-map',
         builder: (context, state) => const OcopMapScreen(),
       ),
       GoRoute(
-        path: '/vouchers',
+        parentNavigatorKey: rootNavigatorKey,
+        path: 'vouchers',
         builder: (context, state) => const VoucherHubScreen(),
       ),
       GoRoute(
-        path: '/seller/onboarding',
+        parentNavigatorKey: rootNavigatorKey,
+        path: 'seller/onboarding',
         builder: (context, state) => const SellerOnboardingScreen(),
       ),
-    ],
-  );
-});
+    ];

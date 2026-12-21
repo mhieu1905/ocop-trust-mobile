@@ -272,7 +272,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       }
 
       if (result.paymentMethod.toUpperCase() == 'PAYOS') {
-        context.go('/checkout/payos', extra: result);
+        context.pushReplacement('/checkout/payos', extra: result);
         return;
       }
 

@@ -126,3 +126,10 @@
 - **PayOS:** Chặn gửi checkout trùng, hiển thị hạn lấy từ đơn, ghép yêu cầu kiểm tra thủ công vào lượt kiểm tra đang chạy, và kiểm tra lại sau khi trở về ứng dụng.
 - **Hậu mãi:** Danh sách và chi tiết đơn dùng cùng biểu mẫu với thông tin ngân hàng và ảnh bằng chứng. Sau khi gửi, ứng dụng mở đúng hồ sơ vừa tạo. Đơn đã giao vẫn trong 48 giờ có thể gửi lại sau khi rút yêu cầu.
 - **QR:** App Links dùng tên miền chính `www.ocop-trust.online`. Liên kết truy xuất hợp lệ được chuẩn hóa và liên kết sai định dạng chuyển đến máy quét trong ứng dụng. Xác minh tự động còn cần website phục vụ tệp Digital Asset Links của chứng thư ký bản phát hành.
+
+## 12. Điều hướng Back bằng cử chỉ hệ thống
+
+- **Mục tiêu nghiệp vụ:** Quay lại màn hình trước khi người dùng vuốt từ mép trên Android. Nếu mở từ liên kết ngoài, Back từ màn đích đưa người dùng về Trang chủ trong ứng dụng. Back ở tab gốc khác cũng về Trang chủ.
+- **Điều hướng:** Các màn toàn trang hiển thị trên navigator gốc và có Trang chủ làm màn nền khi vào trực tiếp. Các màn được mở bằng thao tác trong ứng dụng vẫn giữ màn gọi trên ngăn xếp.
+- **PayOS:** Sau khi tạo đơn, màn PayOS thay màn checkout và giữ màn đã mở checkout. Người mua có thể quay lại mà không mở lại biểu mẫu đã gửi.
+- **Database và API:** Không có thay đổi.

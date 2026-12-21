@@ -27,7 +27,10 @@ class AppShell extends ConsumerWidget {
         ref.watch(cartControllerProvider).valueOrNull?.totalQuantity ?? 0;
     final textHeight = MediaQuery.textScalerOf(context).scale(22);
 
-    return Scaffold(
+    final hasPreviousPage = ModalRoute.of(context)?.isFirst == false;
+    final backReturnsHome = currentIndex != 0 && !hasPreviousPage;
+
+    final scaffold = Scaffold(
       backgroundColor: AppColors.surfaceCanvas,
       body: navigationShell,
       bottomNavigationBar: SafeArea(
@@ -95,6 +98,14 @@ class AppShell extends ConsumerWidget {
           ),
         ),
       ),
+    );
+
+    return PopScope<Object?>(
+      canPop: !backReturnsHome,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && backReturnsHome) _onDestinationSelected(0);
+      },
+      child: scaffold,
     );
   }
 }

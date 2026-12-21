@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:ocop_trust_mobile/app/app.dart';
+import 'package:ocop_trust_mobile/app/router.dart';
 import 'package:ocop_trust_mobile/core/network/api_envelope.dart';
 import 'package:ocop_trust_mobile/features/catalog/data/catalog_models.dart';
 import 'package:ocop_trust_mobile/features/catalog/presentation/catalog_providers.dart';
@@ -54,6 +58,52 @@ void main() {
     );
   });
 
+  testWidgets('system back returns from a direct order link to the home tab', (
+    tester,
+  ) async {
+    final router = await _pumpNavigationApp(tester);
+
+    router.go('/orders');
+    await tester.pumpAndSettle();
+    expect(find.text('Đơn mua của tôi'), findsOneWidget);
+    expect(router.canPop(), isTrue);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(router.routeInformationProvider.value.uri.path, '/');
+  });
+
+  testWidgets('system back from a non-home root tab returns to home', (
+    tester,
+  ) async {
+    final router = await _pumpNavigationApp(tester);
+
+    router.go('/catalog');
+    await tester.pumpAndSettle();
+    expect(router.routeInformationProvider.value.uri.path, '/catalog');
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(router.routeInformationProvider.value.uri.path, '/');
+  });
+
+  testWidgets('replacing checkout preserves the in-app caller', (
+    tester,
+  ) async {
+    final router = await _pumpNavigationApp(tester);
+
+    router.go('/catalog');
+    await tester.pumpAndSettle();
+    unawaited(router.push<void>('/checkout'));
+    await tester.pumpAndSettle();
+    unawaited(router.pushReplacement<void>('/checkout/payos'));
+    await tester.pumpAndSettle();
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(router.routeInformationProvider.value.uri.path, '/catalog');
+  });
+
   testWidgets('Product card keeps the sale price visible at large text sizes', (
     tester,
   ) async {
@@ -95,6 +145,34 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
+}
+
+Future<GoRouter> _pumpNavigationApp(WidgetTester tester) async {
+  final container = ProviderContainer(
+    overrides: [
+      categoriesProvider.overrideWith((ref) async => const <CategoryModel>[]),
+      featuredProductsProvider
+          .overrideWith((ref) async => const <ProductModel>[]),
+      newestProductsProvider
+          .overrideWith((ref) async => const <ProductModel>[]),
+      forYouRecommendationsProvider.overrideWith(
+        (ref) async => const ProductRecommendationListModel(
+          strategy: 'TRENDING_FALLBACK',
+          items: [],
+        ),
+      ),
+      catalogProductsProvider.overrideWith(_EmptyCatalogController.new),
+    ],
+  );
+  addTearDown(container.dispose);
+  await tester.pumpWidget(
+    UncontrolledProviderScope(
+      container: container,
+      child: const OcopTrustApp(),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return container.read(appRouterProvider);
 }
 
 class _EmptyCatalogController extends CatalogProductsController {
