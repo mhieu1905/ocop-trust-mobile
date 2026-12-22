@@ -105,6 +105,35 @@ void main() {
           return (items: items, hasNext: false, total: items.length);
         }),
         sellerOrderProvider.overrideWith((_, __) async => order),
+        sellerOverviewProvider.overrideWith(
+          (_) async => {
+            'orders': {'total': 1, 'deliverySuccessRate': 0},
+            'revenue': {'grossRevenue': 195000},
+          },
+        ),
+        sellerInventoryProvider.overrideWith(
+          (_) async => {
+            'summary': {'lowStockCount': 1},
+            'lowStockVariants': [
+              {
+                'productId': 'seller-product',
+                'productName': 'Gạo OCOP',
+                'variantName': 'Túi 1 kg',
+                'severity': 'LOW_STOCK',
+                'stock': 3,
+              },
+            ],
+          },
+        ),
+        sellerOperationsProvider.overrideWith(
+          (_, __) async => (items: <SellerRecord>[], hasNext: false, total: 0),
+        ),
+        sellerShopProvider.overrideWith(
+          (_) async => {
+            'name': 'Gian hàng OCOP',
+            'province': 'Quảng Trị',
+          },
+        ),
       ],
     );
     router.go('/account');
@@ -112,13 +141,13 @@ void main() {
     unawaited(router.push<void>('/seller'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Thêm sản phẩm'));
+    await tester.tap(find.byTooltip('Thêm sản phẩm'));
     await tester.pumpAndSettle();
     expect(find.byType(SellerProductEditor), findsOneWidget);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Quản lý sản phẩm'));
+    await tester.tap(find.text('Sản phẩm').last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Gạo OCOP'));
     await tester.pumpAndSettle();
@@ -128,11 +157,27 @@ void main() {
 
     await tester.tap(find.text('Tổng quan'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Gian hàng'));
+    await tester.pumpAndSettle();
+    expect(find.text('195.000đ'), findsOneWidget);
+    await tester.tap(find.text('Tổng quan'));
+    await tester.pumpAndSettle();
     final queue = find.text('Chờ đóng gói');
-    await tester.ensureVisible(queue);
+    await tester.scrollUntilVisible(
+      queue,
+      150,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await Scrollable.ensureVisible(tester.element(queue), alignment: 0.4);
+    await tester.pumpAndSettle();
     await tester.tap(queue);
     await tester.pumpAndSettle();
-    expect(find.text('Đã xác nhận'), findsOneWidget);
+    expect(
+      tester
+          .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Đã xác nhận'))
+          .selected,
+      isTrue,
+    );
     await tester.tap(find.text('SELLER-001'));
     await tester.pumpAndSettle();
     expect(find.byType(SellerOrderScreen), findsOneWidget);

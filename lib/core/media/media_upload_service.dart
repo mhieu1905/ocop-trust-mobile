@@ -13,6 +13,7 @@ enum MediaPurpose {
   chat('CHAT'),
   businessLicense('BUSINESS_LICENSE'),
   product('PRODUCT'),
+  shopAsset('SHOP_ASSET'),
   ocopCertificate('OCOP_CERTIFICATE');
 
   const MediaPurpose(this.apiValue);

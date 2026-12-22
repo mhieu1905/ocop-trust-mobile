@@ -29,6 +29,9 @@ import '../features/orders/presentation/my_return_requests_screen.dart';
 import '../features/reviews/presentation/my_reviews_screen.dart';
 import '../features/seller/presentation/seller_channel_screen.dart';
 import '../features/seller/presentation/seller_order_screen.dart';
+import '../features/seller/data/seller_channel_api.dart';
+import '../features/seller/presentation/seller_dashboard_cards.dart';
+import '../features/seller/presentation/seller_operations_screen.dart';
 import '../features/seller/presentation/seller_product_screen.dart';
 import '../features/seller_onboarding/presentation/seller_onboarding_screen.dart';
 import '../features/shop/presentation/favorites_screen.dart';
@@ -325,6 +328,47 @@ List<RouteBase> _fullScreenRoutes(GlobalKey<NavigatorState> rootNavigatorKey) =>
         builder: (context, state) =>
             const SellerAccess(child: SellerChannelScreen()),
         routes: [
+          GoRoute(
+            parentNavigatorKey: rootNavigatorKey,
+            path: 'shop',
+            builder: (context, state) =>
+                const SellerAccess(child: SellerShopEditorScreen()),
+          ),
+          GoRoute(
+            parentNavigatorKey: rootNavigatorKey,
+            path: 'inventory',
+            builder: (context, state) =>
+                const SellerAccess(child: SellerInventoryScreen()),
+          ),
+          for (final kind in SellerOperation.values)
+            GoRoute(
+              parentNavigatorKey: rootNavigatorKey,
+              path: kind.path.split('/').last,
+              builder: (context, state) => SellerAccess(
+                child: SellerOperationsScreen(
+                  kind: kind,
+                  unreplied:
+                      state.uri.queryParameters['unrepliedOnly'] == 'true',
+                  initialStatus: kind == SellerOperation.returns &&
+                          state.uri.queryParameters['status'] == 'PENDING'
+                      ? 'PENDING'
+                      : null,
+                ),
+              ),
+              routes: [
+                if (kind != SellerOperation.reviews)
+                  GoRoute(
+                    parentNavigatorKey: rootNavigatorKey,
+                    path: ':id',
+                    builder: (context, state) => SellerAccess(
+                      child: SellerOperationDetailScreen(
+                        kind: kind,
+                        id: state.pathParameters['id']!,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           GoRoute(
             parentNavigatorKey: rootNavigatorKey,
             path: 'products/new',

@@ -43,25 +43,35 @@ class SellerChannelApi {
   Future<SellerPage<T>> _list<T>(
     String path,
     SellerPageRequest request,
-    T Function(Map<String, dynamic>) parse,
-  ) async {
+    T Function(Map<String, dynamic>) parse, {
+    Map<String, Object?> filters = const {},
+  }) async {
     final response = await _client.get(
       path,
       queryParameters: {
         'page': request.page,
         'limit': _pageSize,
         if (request.status != null) 'status': request.status,
+        ...filters,
       },
-      parser: (raw) =>
-          (raw as List).cast<Map<String, dynamic>>().map(parse).toList(),
+      parser: (raw) {
+        final items = raw is Map<String, dynamic> ? raw['items'] : raw;
+        return (
+          items:
+              (items as List).cast<Map<String, dynamic>>().map(parse).toList(),
+          total: raw is Map<String, dynamic>
+              ? (raw['total'] as num?)?.toInt()
+              : null,
+        );
+      },
     );
-    final total = response.pagination?.total;
+    final total = response.data.total ?? response.pagination?.total;
     return (
-      items: response.data,
+      items: response.data.items,
       total: total,
       hasNext: total != null
           ? request.page * _pageSize < total
-          : response.data.length == _pageSize,
+          : response.data.items.length == _pageSize,
     );
   }
 
@@ -106,6 +116,91 @@ class SellerChannelApi {
       parser: (raw) => OrderModel.fromJson(raw as Map<String, dynamic>),
     );
     return response.data;
+  }
+
+  Future<SellerRecord> _record(
+    String path, {
+    Map<String, Object?>? query,
+  }) async {
+    final response = await _client.get(
+      path,
+      queryParameters: query,
+      parser: (raw) => raw as SellerRecord,
+    );
+    return response.data;
+  }
+
+  Future<SellerRecord> overview() {
+    final now = DateTime.now().toUtc();
+    return _record(
+      '/seller/analytics/overview',
+      query: {
+        'fromDate': now.subtract(const Duration(days: 7)).toIso8601String(),
+        'toDate': now.toIso8601String(),
+      },
+    );
+  }
+
+  Future<SellerRecord> inventoryAlerts() => _record('/seller/inventory-alerts');
+
+  Future<SellerRecord> shop() => _record('/seller/my-shop');
+
+  Future<void> updateShop({
+    required String name,
+    required String description,
+    String? logoMediaId,
+    String? coverMediaId,
+  }) async {
+    await _client.patch(
+      '/seller/my-shop',
+      data: {
+        'name': name,
+        'description': description,
+        if (logoMediaId != null) 'logoMediaId': logoMediaId,
+        if (coverMediaId != null) 'coverMediaId': coverMediaId,
+      },
+      parser: (raw) => raw,
+    );
+  }
+
+  Future<SellerPage<SellerRecord>> operations(SellerOperationRequest request) =>
+      _list(
+        request.kind.path,
+        (page: request.page, status: request.status),
+        (item) => item,
+        filters: {
+          if (request.kind == SellerOperation.reviews && request.unreplied)
+            'unrepliedOnly': true,
+        },
+      );
+
+  Future<SellerRecord> operation(SellerOperation kind, String id) =>
+      _record('${kind.path}/$id');
+
+  Future<void> replyToReview(String id, String reply) async {
+    await _client.patch(
+      '/seller/reviews/$id/reply',
+      data: {'reply': reply},
+      parser: (raw) => raw,
+    );
+  }
+
+  Future<void> respondToReturn(String id, String action, String note) async {
+    await _client.patch(
+      '/seller/return-requests/$id/respond',
+      data: {
+        'action': action,
+        if (note.isNotEmpty) 'sellerNote': note,
+      },
+      parser: (raw) => raw,
+    );
+  }
+
+  Future<void> confirmReturnReceived(String id) async {
+    await _client.patch(
+      '/seller/return-requests/$id/confirm-received',
+      parser: (raw) => raw,
+    );
   }
 
   Future<List<SellerBatch>> batches(String productId) async {
@@ -170,4 +265,45 @@ final sellerOrderProvider =
 final sellerBatchesProvider =
     FutureProvider.autoDispose.family<List<SellerBatch>, String>(
   (ref, id) => ref.watch(sellerChannelApiProvider).batches(id),
+);
+
+typedef SellerRecord = Map<String, dynamic>;
+
+enum SellerOperation {
+  reviews('/seller/reviews'),
+  returns('/seller/return-requests'),
+  payouts('/seller/payouts');
+
+  const SellerOperation(this.path);
+  final String path;
+}
+
+typedef SellerOperationRequest = ({
+  SellerOperation kind,
+  int page,
+  String? status,
+  bool unreplied,
+});
+
+final sellerOverviewProvider = FutureProvider.autoDispose(
+  (ref) => ref.watch(sellerChannelApiProvider).overview(),
+);
+
+final sellerInventoryProvider = FutureProvider.autoDispose(
+  (ref) => ref.watch(sellerChannelApiProvider).inventoryAlerts(),
+);
+
+final sellerShopProvider = FutureProvider.autoDispose(
+  (ref) => ref.watch(sellerChannelApiProvider).shop(),
+);
+
+final sellerOperationsProvider = FutureProvider.autoDispose
+    .family<SellerPage<SellerRecord>, SellerOperationRequest>(
+  (ref, request) => ref.watch(sellerChannelApiProvider).operations(request),
+);
+
+final sellerOperationProvider =
+    FutureProvider.autoDispose.family<SellerRecord, (SellerOperation, String)>(
+  (ref, request) =>
+      ref.watch(sellerChannelApiProvider).operation(request.$1, request.$2),
 );

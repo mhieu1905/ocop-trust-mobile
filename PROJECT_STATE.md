@@ -164,3 +164,19 @@
 - **Điều hướng:** Các màn thêm, xem và chỉnh sửa sản phẩm cùng màn chi tiết đơn bán mở trên navigator gốc. Khi quay lại, người bán trở về đúng màn hình đã mở tác vụ.
 - **Giao diện:** Kênh người bán mở ở mục **Tổng quan** với tên gian hàng, nút thêm và quản lý sản phẩm, ba nhóm đơn cần xử lý và tối đa ba đơn gần đây. Thanh điều hướng chuyển giữa **Tổng quan**, **Sản phẩm** và **Đơn bán**.
 - **Quản lý đơn:** Các nhóm **Chờ xác nhận**, **Chờ đóng gói** và **Chờ lấy hàng** lấy số lượng theo phân trang của `GET /seller/orders` và mở danh sách đã lọc theo `PENDING`, `CONFIRMED` và `PROCESSING`. Mục đơn gần đây mở trực tiếp chi tiết để xử lý theo quyền và trạng thái đơn. Kéo xuống để làm mới dữ liệu tổng quan.
+
+## Vận hành gian hàng trên mobile
+
+- **Tổng quan:** Hiển thị đơn và doanh thu gộp trong 7 ngày, điểm đánh giá và tỷ lệ giao thành công qua `GET /seller/analytics/overview`. Có lối tắt tới thông báo, tin nhắn, sản phẩm, đơn bán và các công việc chờ xử lý.
+- **Cảnh báo sản phẩm:** `GET /seller/inventory-alerts` cung cấp cảnh báo quy cách tồn thấp, hết hàng và lô sắp hết hoặc đã hết hạn. Người bán có thể mở chi tiết sản phẩm tương ứng.
+- **Đánh giá và hậu mãi:** Người bán lọc đánh giá chưa trả lời, gửi phản hồi qua `PATCH /seller/reviews/:id/reply`, xem yêu cầu trả hàng cùng bằng chứng, phản hồi hoặc xác nhận đã nhận hàng qua `PATCH /seller/return-requests/:id/respond` và `PATCH /seller/return-requests/:id/confirm-received`.
+- **Hồ sơ và đối soát:** Thay đổi tên, giới thiệu, ảnh đại diện và ảnh bìa bằng `GET/PATCH /seller/my-shop` và tải tệp `SHOP_ASSET`. Xem lịch sử đối soát, chi tiết phí, tiền thực nhận và đơn trong kỳ qua `GET /seller/payouts` và `GET /seller/payouts/:id`.
+
+- **Bố cục vận hành:** Tổng quan ưu tiên hàng đợi xử lý và đơn gần đây. Tab Gian hàng tập trung thống kê, hồ sơ, đối soát và cảnh báo kho. Danh sách và chi tiết đơn bán dùng ảnh từ sản phẩm tương ứng, có biểu tượng thay thế khi ảnh không khả dụng.
+- **Phân cấp chữ:** Danh sách đơn và sản phẩm dùng tên cỡ 15 vừa, thông tin phụ cỡ 13 thường, số tiền cỡ 16 bán đậm. Có bộ lọc trạng thái dạng thẻ ngang, ảnh bìa và ảnh đại diện trong màn hồ sơ.
+- **Thiết kế lại giao diện Kênh Người bán (22/12/2026):** Áp dụng phong cách thoáng, ít chữ và hiện đại theo chuẩn OCOP-Trust (xanh rừng `#1B5E3F`/`#0E3523`, nền mint dịu `#E3F3EA`, viền mảnh `#E4EBE6`):
+  - **Thanh điều hướng nổi:** Pill bar bo tròn kèm nút tròn chuyển về tài khoản mua hàng.
+  - **Tổng quan:** Header nhận diện gian hàng, dải KPI 3 cột nền mint (`Đơn 7 ngày` · `Doanh thu` · `Đánh giá`), 3 thẻ hàng đợi đơn trực quan, cặp thẻ gọn `Trả hàng` / `Đánh giá`, banner cảnh báo kho màu hổ phách và danh sách đơn gần đây.
+  - **Sản phẩm:** Bộ lọc pill cuộn ngang, nút chuyển chế độ Danh sách / Lưới, banner cảnh báo sản phẩm cần chú ý, thẻ sản phẩm có ảnh bo góc kèm huy hiệu sao OCOP, giá đỏ nổi bật, trạng thái tồn kho và nút hành động nhanh, kèm FAB nổi `+ Thêm sản phẩm`.
+  - **Đơn hàng:** Bộ lọc trạng thái pill, thẻ đơn phân màu ngữ nghĩa theo trạng thái và màn hình trống tối giản với biểu tượng tròn viền vàng.
+  - **Gian hàng:** Ảnh bìa hero toàn màn hình có lớp phủ gradient tối, avatar tròn chồng viền trắng có nút máy ảnh, nhãn `ĐANG HOẠT ĐỘNG`, dải KPI 3 cột và nhóm menu `Thông tin & quản lý` trong một thẻ trắng duy nhất chia dòng mảnh.

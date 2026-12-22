@@ -221,6 +221,7 @@ class _SellerOrderScreenState extends ConsumerState<SellerOrderScreen> {
               for (final item in order.items)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
+                  leading: SellerOrderThumbnail(productId: item.productId),
                   title: Text(item.productName),
                   subtitle: Text(
                     '${item.variantTitle} × ${item.quantity} · '
