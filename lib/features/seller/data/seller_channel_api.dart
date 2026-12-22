@@ -32,7 +32,7 @@ class SellerBatch {
 }
 
 typedef SellerPageRequest = ({int page, String? status});
-typedef SellerPage<T> = ({List<T> items, bool hasNext});
+typedef SellerPage<T> = ({List<T> items, bool hasNext, int? total});
 
 class SellerChannelApi {
   SellerChannelApi(this._client);
@@ -58,6 +58,7 @@ class SellerChannelApi {
     final total = response.pagination?.total;
     return (
       items: response.data,
+      total: total,
       hasNext: total != null
           ? request.page * _pageSize < total
           : response.data.length == _pageSize,

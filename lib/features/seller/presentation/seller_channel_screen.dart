@@ -80,38 +80,244 @@ class SellerAccess extends ConsumerWidget {
   }
 }
 
-class SellerChannelScreen extends ConsumerWidget {
+class SellerChannelScreen extends ConsumerStatefulWidget {
   const SellerChannelScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SellerChannelScreen> createState() =>
+      _SellerChannelScreenState();
+}
+
+class _SellerChannelScreenState extends ConsumerState<SellerChannelScreen> {
+  int _section = 0;
+  String? _orderStatus;
+  int _orderFilterRevision = 0;
+
+  void _showOrders(String? status) => setState(() {
+        _orderStatus = status;
+        _orderFilterRevision++;
+        _section = 2;
+      });
+
+  @override
+  Widget build(BuildContext context) {
     final shopName =
         ref.watch(sellerApplicationStatusProvider).valueOrNull?.shop?.name;
-    return DefaultTabController(
-      length: 2,
-      child: Scaffold(
-        appBar: AppBar(
-          title:
-              Text(shopName?.isNotEmpty == true ? shopName! : 'Kênh Người bán'),
-          bottom: const TabBar(
-            tabs: [Tab(text: 'Sản phẩm'), Tab(text: 'Đơn bán')],
+    return Scaffold(
+      backgroundColor: AppColors.surfaceCanvas,
+      appBar: AppBar(title: const Text('Kênh người bán')),
+      body: switch (_section) {
+        1 => _SellerList<SellerProduct>(
+            statuses: sellerProductStatuses,
+            isProducts: true,
+            pageProvider: sellerProductsProvider.call,
+            itemBuilder: _productTile,
           ),
+        2 => _SellerList<OrderModel>(
+            key: ValueKey(_orderFilterRevision),
+            statuses: sellerOrderStatuses,
+            initialStatus: _orderStatus,
+            pageProvider: sellerOrdersProvider.call,
+            itemBuilder: _orderTile,
+          ),
+        _ => _SellerOverview(
+            shopName: shopName,
+            onProducts: () => setState(() => _section = 1),
+            onOrders: _showOrders,
+          ),
+      },
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _section,
+        onDestinationSelected: (index) {
+          if (index == _section) return;
+          if (index == 2) {
+            _showOrders(null);
+          } else {
+            setState(() => _section = index);
+          }
+        },
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.dashboard_outlined),
+            label: 'Tổng quan',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.inventory_2_outlined),
+            label: 'Sản phẩm',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.receipt_long_outlined),
+            label: 'Đơn bán',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SellerOverview extends ConsumerWidget {
+  const _SellerOverview({
+    required this.shopName,
+    required this.onProducts,
+    required this.onOrders,
+  });
+
+  final String? shopName;
+  final VoidCallback onProducts;
+  final ValueChanged<String?> onOrders;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final recentProvider = sellerOrdersProvider((page: 1, status: null));
+    final recent = ref.watch(recentProvider);
+    final theme = Theme.of(context);
+
+    return RefreshIndicator(
+      onRefresh: () async {
+        ref.invalidate(sellerOrdersProvider);
+        await ref
+            .read(recentProvider.future)
+            .then<void>((_) {}, onError: (Object _) {});
+      },
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        children: [
+          SurfaceCard(
+            color: AppColors.brandPrimaryDeep,
+            borderColor: AppColors.brandPrimary,
+            child: Row(
+              children: [
+                const CircleAvatar(
+                  backgroundColor: AppColors.brandPrimarySoft,
+                  foregroundColor: AppColors.brandPrimary,
+                  child: Icon(Icons.storefront_rounded),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    shopName?.trim().isNotEmpty == true
+                        ? shopName!
+                        : 'Gian hàng của bạn',
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            onPressed: () => context.push('/seller/products/new'),
+            icon: const Icon(Icons.add_rounded),
+            label: const Text('Thêm sản phẩm'),
+          ),
+          OutlinedButton.icon(
+            onPressed: onProducts,
+            icon: const Icon(Icons.inventory_2_outlined),
+            label: const Text('Quản lý sản phẩm'),
+          ),
+          const SizedBox(height: 16),
+          SurfaceCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const AppSectionHeader(title: 'Đơn cần xử lý'),
+                const SizedBox(height: 8),
+                for (final (status, label, icon) in const [
+                  ('PENDING', 'Chờ xác nhận', Icons.fact_check_outlined),
+                  ('CONFIRMED', 'Chờ đóng gói', Icons.inventory_2_outlined),
+                  ('PROCESSING', 'Chờ lấy hàng', Icons.local_shipping_outlined),
+                ])
+                  _OrderQueueTile(
+                    status: status,
+                    label: label,
+                    icon: icon,
+                    onTap: () => onOrders(status),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          AppSectionHeader(
+            title: 'Đơn bán gần đây',
+            actionLabel: 'Xem tất cả',
+            onAction: () => onOrders(null),
+          ),
+          const SizedBox(height: 8),
+          SurfaceCard(
+            padding: EdgeInsets.zero,
+            child: recent.when(
+              loading: () => const LoadingStateView(),
+              error: (_, __) => ErrorStateView(
+                message: 'Không thể tải đơn bán.',
+                onRetry: () => ref.invalidate(recentProvider),
+              ),
+              data: (page) => page.items.isEmpty
+                  ? const EmptyStateView(
+                      icon: Icons.receipt_long_outlined,
+                      title: 'Chưa có đơn bán',
+                      subtitle: 'Đơn mới của gian hàng sẽ xuất hiện tại đây.',
+                    )
+                  : Column(
+                      children: [
+                        for (final order in page.items.take(3))
+                          _orderTile(context, order),
+                      ],
+                    ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _OrderQueueTile extends ConsumerWidget {
+  const _OrderQueueTile({
+    required this.status,
+    required this.label,
+    required this.icon,
+    required this.onTap,
+  });
+
+  final String status;
+  final String label;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final page = ref.watch(sellerOrdersProvider((page: 1, status: status)));
+    final data = page.valueOrNull;
+    final count = data?.total ??
+        (data == null || data.hasNext ? null : data.items.length);
+
+    return Material(
+      type: MaterialType.transparency,
+      child: ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: CircleAvatar(
+          backgroundColor: AppColors.brandPrimarySoft,
+          foregroundColor: AppColors.brandPrimary,
+          child: Icon(icon, size: 20),
         ),
-        body: TabBarView(
+        title: Text(label),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            _SellerList<SellerProduct>(
-              statuses: sellerProductStatuses,
-              isProducts: true,
-              pageProvider: sellerProductsProvider.call,
-              itemBuilder: _productTile,
-            ),
-            _SellerList<OrderModel>(
-              statuses: sellerOrderStatuses,
-              pageProvider: sellerOrdersProvider.call,
-              itemBuilder: _orderTile,
-            ),
+            if (count != null)
+              StatusPill(
+                label: '$count',
+                backgroundColor: AppColors.brandPrimarySoft,
+                foregroundColor: AppColors.brandPrimary,
+              ),
+            const Icon(Icons.chevron_right),
           ],
         ),
+        onTap: onTap,
       ),
     );
   }
@@ -119,41 +325,50 @@ class SellerChannelScreen extends ConsumerWidget {
 
 Widget _productTile(BuildContext context, SellerProduct entry) {
   final product = entry.product;
-  return ListTile(
-    leading: product.mediaUrls.isEmpty
-        ? const Icon(Icons.inventory_2_outlined)
-        : ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: CachedNetworkImage(
-              imageUrl: product.mediaUrls.first,
-              width: 48,
-              height: 48,
-              fit: BoxFit.cover,
-              errorWidget: (_, __, ___) => const Icon(Icons.image_outlined),
+  return Material(
+    type: MaterialType.transparency,
+    child: ListTile(
+      leading: product.mediaUrls.isEmpty
+          ? const Icon(Icons.inventory_2_outlined)
+          : ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: CachedNetworkImage(
+                imageUrl: product.mediaUrls.first,
+                width: 48,
+                height: 48,
+                fit: BoxFit.cover,
+                errorWidget: (_, __, ___) => const Icon(Icons.image_outlined),
+              ),
             ),
-          ),
-    title: Text(product.name),
-    subtitle: Text(sellerProductStatuses[entry.status] ?? 'Chưa rõ trạng thái'),
-    trailing: const Icon(Icons.chevron_right),
-    onTap: () => context.push('/seller/products/${product.id}'),
+      title: Text(product.name),
+      subtitle:
+          Text(sellerProductStatuses[entry.status] ?? 'Chưa rõ trạng thái'),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => context.push('/seller/products/${product.id}'),
+    ),
   );
 }
 
 Widget _orderTile(BuildContext context, OrderModel order) {
-  return ListTile(
-    title: Text(order.orderNo),
-    subtitle: Text(
-      '${sellerOrderStatuses[order.orderStatus] ?? order.statusLabel} · '
-      '${AppFormatters.formatDate(order.createdAt)}\n'
-      '${AppFormatters.formatVnd(order.totalAmount)}',
+  return Material(
+    type: MaterialType.transparency,
+    child: ListTile(
+      title: Text(order.orderNo),
+      subtitle: Text(
+        '${sellerOrderStatuses[order.orderStatus] ?? order.statusLabel} · '
+        '${AppFormatters.formatDate(order.createdAt)}\n'
+        '${AppFormatters.formatVnd(order.totalAmount)}',
+      ),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => context.push('/seller/orders/${order.id}'),
     ),
-    trailing: const Icon(Icons.chevron_right),
-    onTap: () => context.push('/seller/orders/${order.id}'),
   );
 }
 
 class _SellerList<T> extends ConsumerStatefulWidget {
   const _SellerList({
+    super.key,
+    this.initialStatus,
     required this.statuses,
     required this.pageProvider,
     required this.itemBuilder,
@@ -166,6 +381,7 @@ class _SellerList<T> extends ConsumerStatefulWidget {
   ) pageProvider;
   final Widget Function(BuildContext, T) itemBuilder;
   final bool isProducts;
+  final String? initialStatus;
 
   @override
   ConsumerState<_SellerList<T>> createState() => _SellerListState<T>();
@@ -173,7 +389,7 @@ class _SellerList<T> extends ConsumerStatefulWidget {
 
 class _SellerListState<T> extends ConsumerState<_SellerList<T>> {
   int _page = 1;
-  String? _status;
+  late String? _status = widget.initialStatus;
 
   @override
   Widget build(BuildContext context) {

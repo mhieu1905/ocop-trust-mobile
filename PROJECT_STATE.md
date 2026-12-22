@@ -158,3 +158,9 @@
 - **Seller Channel:** Bổ sung công tắc bật/tắt **Hàng đặt trước (Pre-order)** và ô nhập số ngày chuẩn bị `2–30` ngày trên `SellerProductEditor`, hiển thị nhãn đặt trước trên `SellerProductScreen` và `SellerOrderScreen`.
 - **Consumer Flow:** Hiển thị badge đặt trước trên `ProductCard`, `ProductDetailScreen`, `CartScreen`, bổ sung bộ lọc nhanh **Đặt trước / Có sẵn** trên `CatalogScreen`, hiển thị tách nhóm vận chuyển theo `effectiveGroupKey` & ngày dự kiến gửi trên `CheckoutScreen`, và hiển thị badge/banner đặt trước trên `OrdersScreen` & `OrderDetailScreen`.
 - **Kiểm thử:** `flutter analyze` đạt `0 errors / 0 warnings`; `flutter test` đạt **59/59 tests PASS** (bao gồm `test/preorder_feature_test.dart`).
+
+## Tổng quan vận hành Kênh người bán
+
+- **Điều hướng:** Các màn thêm, xem và chỉnh sửa sản phẩm cùng màn chi tiết đơn bán mở trên navigator gốc. Khi quay lại, người bán trở về đúng màn hình đã mở tác vụ.
+- **Giao diện:** Kênh người bán mở ở mục **Tổng quan** với tên gian hàng, nút thêm và quản lý sản phẩm, ba nhóm đơn cần xử lý và tối đa ba đơn gần đây. Thanh điều hướng chuyển giữa **Tổng quan**, **Sản phẩm** và **Đơn bán**.
+- **Quản lý đơn:** Các nhóm **Chờ xác nhận**, **Chờ đóng gói** và **Chờ lấy hàng** lấy số lượng theo phân trang của `GET /seller/orders` và mở danh sách đã lọc theo `PENDING`, `CONFIRMED` và `PROCESSING`. Mục đơn gần đây mở trực tiếp chi tiết để xử lý theo quyền và trạng thái đơn. Kéo xuống để làm mới dữ liệu tổng quan.

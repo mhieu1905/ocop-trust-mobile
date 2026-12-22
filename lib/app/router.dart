@@ -326,17 +326,20 @@ List<RouteBase> _fullScreenRoutes(GlobalKey<NavigatorState> rootNavigatorKey) =>
             const SellerAccess(child: SellerChannelScreen()),
         routes: [
           GoRoute(
+            parentNavigatorKey: rootNavigatorKey,
             path: 'products/new',
             builder: (context, state) =>
                 const SellerAccess(child: SellerProductEditor()),
           ),
           GoRoute(
+            parentNavigatorKey: rootNavigatorKey,
             path: 'products/:id',
             builder: (context, state) => SellerAccess(
               child: SellerProductScreen(id: state.pathParameters['id']!),
             ),
             routes: [
               GoRoute(
+                parentNavigatorKey: rootNavigatorKey,
                 path: 'edit',
                 builder: (context, state) => SellerAccess(
                   child: SellerProductScreen(
@@ -348,6 +351,7 @@ List<RouteBase> _fullScreenRoutes(GlobalKey<NavigatorState> rootNavigatorKey) =>
             ],
           ),
           GoRoute(
+            parentNavigatorKey: rootNavigatorKey,
             path: 'orders/:id',
             builder: (context, state) => SellerAccess(
               child: SellerOrderScreen(id: state.pathParameters['id']!),

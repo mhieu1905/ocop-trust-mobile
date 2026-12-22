@@ -7,9 +7,17 @@ import 'package:go_router/go_router.dart';
 import 'package:ocop_trust_mobile/app/app.dart';
 import 'package:ocop_trust_mobile/app/router.dart';
 import 'package:ocop_trust_mobile/core/network/api_envelope.dart';
+import 'package:ocop_trust_mobile/features/auth/data/auth_models.dart';
+import 'package:ocop_trust_mobile/features/auth/presentation/auth_controller.dart';
 import 'package:ocop_trust_mobile/features/catalog/data/catalog_models.dart';
 import 'package:ocop_trust_mobile/features/catalog/presentation/catalog_providers.dart';
 import 'package:ocop_trust_mobile/features/catalog/presentation/widgets/product_card.dart';
+import 'package:ocop_trust_mobile/features/orders/data/order_models.dart';
+import 'package:ocop_trust_mobile/features/seller/data/seller_channel_api.dart';
+import 'package:ocop_trust_mobile/features/seller/presentation/seller_order_screen.dart';
+import 'package:ocop_trust_mobile/features/seller/presentation/seller_product_screen.dart';
+import 'package:ocop_trust_mobile/features/seller_onboarding/data/seller_onboarding_api.dart';
+import 'package:ocop_trust_mobile/features/seller_onboarding/data/seller_onboarding_models.dart';
 
 void main() {
   testWidgets('OCOP-Trust mobile app renders home shell', (
@@ -56,6 +64,78 @@ void main() {
       tester.widget<EditableText>(find.byType(EditableText)).focusNode.hasFocus,
       isTrue,
     );
+  });
+
+  testWidgets('seller dashboard opens product and filtered order screens', (
+    tester,
+  ) async {
+    final product = SellerProduct.fromJson({
+      'id': 'seller-product',
+      'name': 'Gạo OCOP',
+      'status': 'DRAFT',
+    });
+    final order = OrderModel.fromJson({
+      'id': 'seller-order',
+      'orderNo': 'SELLER-001',
+      'orderStatus': 'CONFIRMED',
+    });
+    final router = await _pumpNavigationApp(
+      tester,
+      overrides: [
+        authControllerProvider.overrideWith(_ApprovedSellerAuth.new),
+        sellerApplicationStatusProvider.overrideWith(
+          (_) async => SellerApplicationStatusModel.fromJson({
+            'hasProfile': true,
+            'status': 'approved',
+            'shop': {
+              'id': 'shop',
+              'name': 'Gian hàng OCOP',
+              'status': 'active',
+            },
+          }),
+        ),
+        sellerProductsProvider.overrideWith(
+          (_, __) async => (items: [product], hasNext: false, total: 1),
+        ),
+        sellerProductProvider.overrideWith((_, __) async => product),
+        sellerOrdersProvider.overrideWith((_, request) async {
+          final items = request.status == null || request.status == 'CONFIRMED'
+              ? [order]
+              : <OrderModel>[];
+          return (items: items, hasNext: false, total: items.length);
+        }),
+        sellerOrderProvider.overrideWith((_, __) async => order),
+      ],
+    );
+    router.go('/account');
+    await tester.pumpAndSettle();
+    unawaited(router.push<void>('/seller'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Thêm sản phẩm'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SellerProductEditor), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Quản lý sản phẩm'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Gạo OCOP'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SellerProductScreen), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Tổng quan'));
+    await tester.pumpAndSettle();
+    final queue = find.text('Chờ đóng gói');
+    await tester.ensureVisible(queue);
+    await tester.tap(queue);
+    await tester.pumpAndSettle();
+    expect(find.text('Đã xác nhận'), findsOneWidget);
+    await tester.tap(find.text('SELLER-001'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SellerOrderScreen), findsOneWidget);
   });
 
   testWidgets('system back returns from a direct order link to the home tab', (
@@ -147,9 +227,13 @@ void main() {
   });
 }
 
-Future<GoRouter> _pumpNavigationApp(WidgetTester tester) async {
+Future<GoRouter> _pumpNavigationApp(
+  WidgetTester tester, {
+  List<Override> overrides = const [],
+}) async {
   final container = ProviderContainer(
     overrides: [
+      ...overrides,
       categoriesProvider.overrideWith((ref) async => const <CategoryModel>[]),
       featuredProductsProvider
           .overrideWith((ref) async => const <ProductModel>[]),
@@ -184,6 +268,19 @@ class _EmptyCatalogController extends CatalogProductsController {
           currentPage: 1,
           totalPage: 1,
           perPage: 20,
+        ),
+      );
+}
+
+class _ApprovedSellerAuth extends AuthController {
+  @override
+  AuthState build() => const AuthState(
+        isInitialized: true,
+        user: AuthUser(
+          id: 'seller',
+          email: 'seller@example.test',
+          fullName: 'Seller',
+          role: 'SELLER',
         ),
       );
 }
