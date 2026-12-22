@@ -357,6 +357,28 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                               runSpacing: 6,
                               children: [
                                 OcopStarBadge(stars: product.ocopStar),
+                                if (product.isPreOrder)
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.brandGoldSoft,
+                                      borderRadius: BorderRadius.circular(999),
+                                      border: Border.all(
+                                        color: AppColors.brandGold,
+                                      ),
+                                    ),
+                                    child: Text(
+                                      'Đặt trước • chuẩn bị ${product.preOrderLeadDays ?? 2} ngày',
+                                      style: const TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.brandGoldDark,
+                                      ),
+                                    ),
+                                  ),
                                 if (product.standard != null &&
                                     product.standard!.isNotEmpty)
                                   StatusPill(

@@ -118,6 +118,10 @@ class _SellerProductScreenState extends ConsumerState<SellerProductScreen> {
                         Text(
                           '${product.ocopStar} sao OCOP · ${product.originProvince}',
                         ),
+                        if (product.isPreOrder)
+                          Text(
+                            'Hàng đặt trước · Chuẩn bị ${product.preOrderLeadDays ?? 2} ngày',
+                          ),
                         Text(product.originLocation),
                         if (product.description?.isNotEmpty == true)
                           Text(product.description!),
@@ -190,6 +194,8 @@ class _SellerProductEditorState extends ConsumerState<SellerProductEditor> {
   UploadedMediaResult? _certificate;
   String? _categoryId;
   late int _stars;
+  late bool _isPreOrder;
+  late final TextEditingController _preOrderLeadDaysController;
   bool _busy = false;
 
   @override
@@ -198,6 +204,10 @@ class _SellerProductEditorState extends ConsumerState<SellerProductEditor> {
     final product = widget.entry?.product;
     _categoryId = product?.categoryId;
     _stars = product?.ocopStar ?? 3;
+    _isPreOrder = product?.isPreOrder ?? false;
+    _preOrderLeadDaysController = TextEditingController(
+      text: (product?.preOrderLeadDays ?? 7).toString(),
+    );
     _originalFields = {
       'name': product?.name ?? '',
       'description': product?.description ?? '',
@@ -226,6 +236,7 @@ class _SellerProductEditorState extends ConsumerState<SellerProductEditor> {
 
   @override
   void dispose() {
+    _preOrderLeadDaysController.dispose();
     for (final controller in _fields.values) {
       controller.dispose();
     }
@@ -323,6 +334,14 @@ class _SellerProductEditorState extends ConsumerState<SellerProductEditor> {
     }
     if (product?.categoryId != _categoryId) data['categoryId'] = _categoryId;
     if (product?.ocopStar != _stars) data['ocopStar'] = _stars;
+    final parsedLeadDays =
+        _isPreOrder ? int.tryParse(_preOrderLeadDaysController.text.trim()) : null;
+    if (product == null ||
+        product.isPreOrder != _isPreOrder ||
+        product.preOrderLeadDays != parsedLeadDays) {
+      data['isPreOrder'] = _isPreOrder;
+      data['preOrderLeadDays'] = parsedLeadDays;
+    }
     if (_certificate != null) data['ocopCertificateMediaId'] = _certificate!.id;
     if (_uploadedImages.isNotEmpty ||
         _existingImages.length != (product?.mediaUrls.length ?? 0)) {
@@ -362,6 +381,8 @@ class _SellerProductEditorState extends ConsumerState<SellerProductEditor> {
           'PRODUCT_CANNOT_EDIT_APPROVED' =>
             'Trạng thái sản phẩm đã thay đổi. Vui lòng tải lại.',
           'OCOP_CERTIFICATE_EXPIRED' => 'Chứng nhận OCOP đã hết hạn.',
+          'INVALID_PRE_ORDER_LEAD_DAYS' =>
+            'Số ngày chuẩn bị hàng đặt trước phải từ 2 đến 30 ngày.',
           _ => 'Không thể lưu sản phẩm. Vui lòng kiểm tra lại thông tin.',
         },
       );
@@ -492,6 +513,62 @@ class _SellerProductEditorState extends ConsumerState<SellerProductEditor> {
               ),
               const SizedBox(height: 12),
               _field('description', 'Mô tả', lines: 3),
+              SurfaceCard(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Hàng đặt trước (Pre-order)',
+                                style: Theme.of(context).textTheme.titleSmall,
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'Bật nếu nông sản cần thời gian chuẩn bị trước khi giao (2–30 ngày).',
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Switch.adaptive(
+                          value: _isPreOrder,
+                          onChanged: _busy
+                              ? null
+                              : (value) => setState(() => _isPreOrder = value),
+                        ),
+                      ],
+                    ),
+                    if (_isPreOrder)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 10, bottom: 2),
+                        child: TextFormField(
+                          controller: _preOrderLeadDaysController,
+                          enabled: !_busy,
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(
+                            labelText: 'Số ngày chuẩn bị (2 – 30 ngày)',
+                          ),
+                          validator: (value) {
+                            if (!_isPreOrder) return null;
+                            final days = int.tryParse(value?.trim() ?? '');
+                            if (days == null || days < 2 || days > 30) {
+                              return 'Vui lòng nhập số nguyên từ 2 đến 30 ngày.';
+                            }
+                            return null;
+                          },
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
               Text('Ảnh sản phẩm', style: titleStyle),
               const SizedBox(height: 8),
               _ProductImages(

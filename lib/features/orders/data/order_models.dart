@@ -17,6 +17,8 @@ class OrderItemModel {
     this.reviewId,
     this.traceabilityHashSnapshot,
     this.ocopStarLevel,
+    this.isPreOrderSnapshot = false,
+    this.preOrderLeadDaysSnapshot,
     this.productBatchId,
     this.batchCodeSnapshot,
     this.batchHashSnapshot,
@@ -37,6 +39,8 @@ class OrderItemModel {
   final String? reviewId;
   final String? traceabilityHashSnapshot;
   final int? ocopStarLevel;
+  final bool isPreOrderSnapshot;
+  final int? preOrderLeadDaysSnapshot;
   final String? productBatchId;
   final String? batchCodeSnapshot;
   final String? batchHashSnapshot;
@@ -67,6 +71,9 @@ class OrderItemModel {
       reviewId: json['reviewId']?.toString(),
       traceabilityHashSnapshot: json['traceabilityHashSnapshot']?.toString(),
       ocopStarLevel: (json['ocopStarLevel'] as num?)?.toInt(),
+      isPreOrderSnapshot: json['isPreOrderSnapshot'] as bool? ?? false,
+      preOrderLeadDaysSnapshot:
+          (json['preOrderLeadDaysSnapshot'] as num?)?.toInt(),
       productBatchId: json['productBatchId']?.toString(),
       batchCodeSnapshot: json['batchCodeSnapshot']?.toString(),
       batchHashSnapshot: json['batchHashSnapshot']?.toString(),
@@ -393,6 +400,9 @@ class OrderModel {
     this.bankAccountName,
     this.deliveredAt,
     this.completedAt,
+    this.isPreOrder = false,
+    this.preOrderLeadDays,
+    this.expectedShipDate,
     this.returnRequest,
   });
 
@@ -427,6 +437,9 @@ class OrderModel {
   final DateTime createdAt;
   final DateTime? deliveredAt;
   final DateTime? completedAt;
+  final bool isPreOrder;
+  final int? preOrderLeadDays;
+  final String? expectedShipDate;
   final ReturnRequestSummaryModel? returnRequest;
   final List<OrderItemModel> items;
 
@@ -610,6 +623,9 @@ class OrderModel {
       completedAt: json['completedAt'] != null
           ? DateTime.tryParse(json['completedAt'].toString())
           : null,
+      isPreOrder: json['isPreOrder'] as bool? ?? false,
+      preOrderLeadDays: (json['preOrderLeadDays'] as num?)?.toInt(),
+      expectedShipDate: json['expectedShipDate']?.toString(),
       returnRequest: rawReturn is Map<String, dynamic>
           ? ReturnRequestSummaryModel.fromJson(rawReturn)
           : null,

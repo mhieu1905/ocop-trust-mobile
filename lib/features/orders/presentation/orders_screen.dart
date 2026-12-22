@@ -532,6 +532,27 @@ class _OrderCard extends StatelessWidget {
             'Mã đơn: ${order.orderNo} • ${AppFormatters.formatDateTime(order.createdAt)}',
             style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
           ),
+          if (order.isPreOrder) ...[
+            const SizedBox(height: 6),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: AppColors.brandGoldSoft,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: AppColors.brandGold),
+              ),
+              child: Text(
+                order.expectedShipDate != null
+                    ? 'Đặt trước • Dự kiến gửi ${order.expectedShipDate}'
+                    : 'Đặt trước • Chuẩn bị ${order.preOrderLeadDays ?? 2} ngày',
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.brandGoldDark,
+                ),
+              ),
+            ),
+          ],
           const Divider(height: 20),
           ...order.items.map((item) {
             return Padding(

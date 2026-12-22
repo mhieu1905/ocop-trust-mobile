@@ -552,6 +552,26 @@ class _CartItemRow extends StatelessWidget {
                   ),
                 ),
               ),
+              if (item.isPreOrder) ...[
+                const SizedBox(height: 4),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: AppColors.brandGoldSoft,
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(color: AppColors.brandGold),
+                  ),
+                  child: Text(
+                    'Đặt trước • chuẩn bị ${item.preOrderLeadDays ?? 2} ngày',
+                    style: const TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.brandGoldDark,
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: 6),
               Text(
                 AppFormatters.formatVnd(item.price),

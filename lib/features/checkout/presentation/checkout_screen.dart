@@ -555,6 +555,35 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                                               ),
                                             ],
                                           ),
+                                          if (shopShip.isPreOrder) ...[
+                                            const SizedBox(height: 6),
+                                            Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                horizontal: 8,
+                                                vertical: 4,
+                                              ),
+                                              decoration: BoxDecoration(
+                                                color: AppColors.brandGoldSoft,
+                                                borderRadius:
+                                                    BorderRadius.circular(8),
+                                                border: Border.all(
+                                                  color: AppColors.brandGold,
+                                                ),
+                                              ),
+                                              child: Text(
+                                                shopShip.expectedShipDate != null
+                                                    ? 'Đơn đặt trước • Dự kiến gửi ${shopShip.expectedShipDate} (${shopShip.preOrderLeadDays ?? 2} ngày)'
+                                                    : 'Đơn đặt trước • Chuẩn bị ${shopShip.preOrderLeadDays ?? 2} ngày',
+                                                style: const TextStyle(
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.w700,
+                                                  color:
+                                                      AppColors.brandGoldDark,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
                                           if (shopShip.originLabel != null) ...[
                                             const SizedBox(height: 3),
                                             Text(
@@ -596,7 +625,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                                                     }
                                                     setState(() {
                                                       _shopShippingServices[
-                                                              shopShip.shopId] =
+                                                              shopShip
+                                                                  .effectiveGroupKey] =
                                                           option.serviceCode;
                                                     });
                                                     _loadShippingPreview(

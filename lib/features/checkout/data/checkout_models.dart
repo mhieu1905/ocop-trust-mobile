@@ -42,20 +42,33 @@ class ShopShippingPreviewModel {
     required this.totalWeightGram,
     required this.shippingFee,
     required this.selectedServiceCode,
+    this.groupKey,
+    this.isPreOrder = false,
+    this.preOrderLeadDays,
+    this.expectedShipDate,
     this.shopProvince,
     this.shopWard,
     this.availableServices = const <ShippingServiceOptionModel>[],
   });
 
+  final String? groupKey;
   final String shopId;
   final String shopName;
   final String? shopProvince;
   final String? shopWard;
+  final bool isPreOrder;
+  final int? preOrderLeadDays;
+  final String? expectedShipDate;
   final num subtotal;
   final int totalWeightGram;
   final num shippingFee;
   final String selectedServiceCode;
   final List<ShippingServiceOptionModel> availableServices;
+
+  String get effectiveGroupKey =>
+      (groupKey != null && groupKey!.isNotEmpty)
+          ? groupKey!
+          : '$shopId:${isPreOrder ? 'preorder' : 'standard'}';
 
   String? get originLabel {
     final parts = <String>[
@@ -69,10 +82,14 @@ class ShopShippingPreviewModel {
   factory ShopShippingPreviewModel.fromJson(Map<String, dynamic> json) {
     final rawServices = json['availableServices'];
     return ShopShippingPreviewModel(
+      groupKey: json['groupKey']?.toString(),
       shopId: json['shopId']?.toString() ?? '',
       shopName: json['shopName']?.toString() ?? '',
       shopProvince: json['shopProvince']?.toString(),
       shopWard: json['shopWard']?.toString(),
+      isPreOrder: json['isPreOrder'] as bool? ?? false,
+      preOrderLeadDays: (json['preOrderLeadDays'] as num?)?.toInt(),
+      expectedShipDate: json['expectedShipDate']?.toString(),
       subtotal: (json['subtotal'] as num?) ??
           num.tryParse('${json['subtotal']}') ??
           0,

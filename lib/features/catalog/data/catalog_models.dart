@@ -159,6 +159,8 @@ class ProductModel {
     this.traceabilityHash,
     this.blockchainStatus,
     this.txHash,
+    this.isPreOrder = false,
+    this.preOrderLeadDays,
     this.variants = const <ProductVariantModel>[],
   });
 
@@ -186,6 +188,8 @@ class ProductModel {
   final String? traceabilityHash;
   final String? blockchainStatus;
   final String? txHash;
+  final bool isPreOrder;
+  final int? preOrderLeadDays;
   final List<ProductVariantModel> variants;
 
   String? get displayImageUrl {
@@ -268,6 +272,8 @@ class ProductModel {
       traceabilityHash: json['traceabilityHash']?.toString(),
       blockchainStatus: json['blockchainStatus']?.toString(),
       txHash: json['txHash']?.toString(),
+      isPreOrder: json['isPreOrder'] as bool? ?? false,
+      preOrderLeadDays: (json['preOrderLeadDays'] as num?)?.toInt(),
       variants: rawVariants is List
           ? rawVariants
               .whereType<Map<String, dynamic>>()
@@ -303,6 +309,7 @@ class CatalogProductQuery {
     this.provinceCode,
     this.minPrice,
     this.maxPrice,
+    this.isPreOrder,
     this.sortBy = CatalogSortBy.newest,
   });
 
@@ -315,6 +322,7 @@ class CatalogProductQuery {
   final String? provinceCode;
   final num? minPrice;
   final num? maxPrice;
+  final bool? isPreOrder;
   final CatalogSortBy sortBy;
 
   bool get hasActiveFilters =>
@@ -325,6 +333,7 @@ class CatalogProductQuery {
       (provinceCode != null && provinceCode!.trim().isNotEmpty) ||
       minPrice != null ||
       maxPrice != null ||
+      isPreOrder != null ||
       sortBy != CatalogSortBy.newest;
 
   CatalogProductQuery copyWith({
@@ -344,6 +353,8 @@ class CatalogProductQuery {
     bool clearMinPrice = false,
     num? maxPrice,
     bool clearMaxPrice = false,
+    bool? isPreOrder,
+    bool clearIsPreOrder = false,
     CatalogSortBy? sortBy,
   }) {
     return CatalogProductQuery(
@@ -359,6 +370,7 @@ class CatalogProductQuery {
           clearProvinceCode ? null : (provinceCode ?? this.provinceCode),
       minPrice: clearMinPrice ? null : (minPrice ?? this.minPrice),
       maxPrice: clearMaxPrice ? null : (maxPrice ?? this.maxPrice),
+      isPreOrder: clearIsPreOrder ? null : (isPreOrder ?? this.isPreOrder),
       sortBy: sortBy ?? this.sortBy,
     );
   }
@@ -378,6 +390,7 @@ class CatalogProductQuery {
         'provinceCode': provinceCode!.trim().toUpperCase(),
       if (minPrice != null) 'minPrice': minPrice,
       if (maxPrice != null) 'maxPrice': maxPrice,
+      if (isPreOrder != null) 'isPreOrder': isPreOrder,
     };
   }
 }

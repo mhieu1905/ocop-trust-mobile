@@ -176,6 +176,15 @@ class _SellerOrderScreenState extends ConsumerState<SellerOrderScreen> {
               Text(order.orderNo, style: titleStyle),
               Text(sellerOrderStatuses[order.orderStatus] ?? order.statusLabel),
               Text(AppFormatters.formatDateTime(order.createdAt)),
+              if (order.isPreOrder) ...[
+                const SizedBox(height: 6),
+                Text(
+                  order.expectedShipDate != null
+                      ? 'Đơn đặt trước · Dự kiến gửi ${order.expectedShipDate} (${order.preOrderLeadDays ?? 2} ngày)'
+                      : 'Đơn đặt trước · Chuẩn bị ${order.preOrderLeadDays ?? 2} ngày',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ],
               const SizedBox(height: 8),
               Text(
                 '${order.paymentMethod == 'COD' ? 'Thanh toán khi nhận hàng' : 'PayOS'} · ${order.paymentStatusLabel}',

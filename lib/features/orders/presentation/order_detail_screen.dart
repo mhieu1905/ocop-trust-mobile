@@ -1147,6 +1147,50 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                 // 1. 6-step Order Lifecycle Stepper
                 _OrderLifecycleStepperCard(order: order),
 
+                if (order.isPreOrder) ...[
+                  const SizedBox(height: 14),
+                  SurfaceCard(
+                    color: AppColors.brandGoldSoft,
+                    borderColor: AppColors.brandGold.withValues(alpha: 0.45),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.schedule_rounded,
+                              size: 18,
+                              color: AppColors.brandGoldDark,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Đơn hàng Đặt trước (chuẩn bị tối đa ${order.preOrderLeadDays ?? 2} ngày)',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 13.5,
+                                  color: AppColors.brandGoldDark,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          order.expectedShipDate != null
+                              ? 'Ngày dự kiến Hợp tác xã bàn giao vận chuyển: ${order.expectedShipDate}.'
+                              : 'Hợp tác xã đang chuẩn bị nông sản theo lịch đặt trước của bạn.',
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            color: AppColors.textSecondary,
+                            height: 1.4,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+
                 // 2. PayOS VietQR Resume Banner
                 if (order.canResumePayOs) ...[
                   const SizedBox(height: 14),

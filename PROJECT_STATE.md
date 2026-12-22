@@ -151,3 +151,10 @@
 
 - Giao diện dùng **gian hàng** hoặc **người bán** khi đề cập chung, bao gồm Trang chủ, sản phẩm, đơn mua, tin nhắn, đánh giá, bản đồ và truy xuất.
 - Biểu mẫu đăng ký mới yêu cầu chọn loại hình trước khi nộp. Hồ sơ đã lưu vẫn điền lại loại hình hợp lệ. **Hợp tác xã** tiếp tục là một lựa chọn với giá trị API `cooperative`.
+
+## 2026-12-22 — Sản Phẩm Đặt Hàng Trước (Pre-Order Products — Mobile)
+
+- **Models & API:** Mở rộng `ProductModel`, `CatalogProductQuery` (`isPreOrder`), `CartItemModel`, `ShopShippingPreviewModel` (`groupKey`, `effectiveGroupKey`, `isPreOrder`, `preOrderLeadDays`, `expectedShipDate`), `OrderModel`, và `OrderItemModel`.
+- **Seller Channel:** Bổ sung công tắc bật/tắt **Hàng đặt trước (Pre-order)** và ô nhập số ngày chuẩn bị `2–30` ngày trên `SellerProductEditor`, hiển thị nhãn đặt trước trên `SellerProductScreen` và `SellerOrderScreen`.
+- **Consumer Flow:** Hiển thị badge đặt trước trên `ProductCard`, `ProductDetailScreen`, `CartScreen`, bổ sung bộ lọc nhanh **Đặt trước / Có sẵn** trên `CatalogScreen`, hiển thị tách nhóm vận chuyển theo `effectiveGroupKey` & ngày dự kiến gửi trên `CheckoutScreen`, và hiển thị badge/banner đặt trước trên `OrdersScreen` & `OrderDetailScreen`.
+- **Kiểm thử:** `flutter analyze` đạt `0 errors / 0 warnings`; `flutter test` đạt **59/59 tests PASS** (bao gồm `test/preorder_feature_test.dart`).

@@ -77,37 +77,66 @@ class ProductCard extends StatelessWidget {
                     Positioned(
                       top: 8,
                       left: 8,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 7,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.brandGoldSoft,
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              'OCOP ${product.ocopStar}★',
-                              style: const TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: -0.1,
-                                color: AppColors.brandGoldDark,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.brandGoldSoft,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  'OCOP ${product.ocopStar}★',
+                                  style: const TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: -0.1,
+                                    color: AppColors.brandGoldDark,
+                                  ),
+                                ),
+                                if (hasHash) ...[
+                                  const SizedBox(width: 3),
+                                  const Icon(
+                                    Icons.verified_rounded,
+                                    size: 11,
+                                    color: AppColors.brandGoldDark,
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                          if (product.isPreOrder) ...[
+                            const SizedBox(height: 4),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.brandGold,
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                product.preOrderLeadDays != null
+                                    ? 'Đặt trước • ${product.preOrderLeadDays} ngày'
+                                    : 'Đặt trước',
+                                style: const TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.white,
+                                ),
                               ),
                             ),
-                            if (hasHash) ...[
-                              const SizedBox(width: 3),
-                              const Icon(
-                                Icons.verified_rounded,
-                                size: 11,
-                                color: AppColors.brandGoldDark,
-                              ),
-                            ],
                           ],
-                        ),
+                        ],
                       ),
                     ),
                     // Top-right discount tag

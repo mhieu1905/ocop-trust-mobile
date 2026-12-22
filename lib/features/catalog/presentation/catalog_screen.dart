@@ -244,6 +244,43 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                   child: ListView(
                     scrollDirection: Axis.horizontal,
                     children: [
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: _FilterPill(
+                          label: 'Đặt trước',
+                          selected: filter.isPreOrder == true,
+                          selectedBg: AppColors.brandGoldSoft,
+                          selectedFg: AppColors.brandGoldDark,
+                          selectedBorder: AppColors.brandGold,
+                          onTap: () {
+                            ref.read(catalogFilterProvider.notifier).state =
+                                filter.copyWith(
+                              page: 1,
+                              isPreOrder: filter.isPreOrder == true ? null : true,
+                              clearIsPreOrder: filter.isPreOrder == true,
+                            );
+                          },
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: _FilterPill(
+                          label: 'Có sẵn',
+                          selected: filter.isPreOrder == false,
+                          selectedBg: AppColors.brandPrimarySoft,
+                          selectedFg: AppColors.brandPrimary,
+                          selectedBorder: AppColors.brandPrimary,
+                          onTap: () {
+                            ref.read(catalogFilterProvider.notifier).state =
+                                filter.copyWith(
+                              page: 1,
+                              isPreOrder:
+                                  filter.isPreOrder == false ? null : false,
+                              clearIsPreOrder: filter.isPreOrder == false,
+                            );
+                          },
+                        ),
+                      ),
                       ...[5, 4, 3].map((star) {
                         final selected = filter.ocopStar == star;
                         return Padding(

@@ -13,6 +13,8 @@ class CartItemModel {
     required this.shopName,
     this.sku,
     this.imageUrl,
+    this.isPreOrder = false,
+    this.preOrderLeadDays,
   });
 
   final String id;
@@ -27,6 +29,8 @@ class CartItemModel {
   final String? imageUrl;
   final String shopId;
   final String shopName;
+  final bool isPreOrder;
+  final int? preOrderLeadDays;
 
   factory CartItemModel.fromJson(Map<String, dynamic> json) {
     return CartItemModel(
@@ -44,6 +48,8 @@ class CartItemModel {
       imageUrl: json['imageUrl']?.toString(),
       shopId: json['shopId']?.toString() ?? '',
       shopName: json['shopName']?.toString() ?? '',
+      isPreOrder: json['isPreOrder'] as bool? ?? false,
+      preOrderLeadDays: (json['preOrderLeadDays'] as num?)?.toInt(),
     );
   }
 }
