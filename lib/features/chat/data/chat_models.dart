@@ -79,17 +79,32 @@ class ChatContextProductModel {
     required this.id,
     required this.name,
     required this.ocopStar,
+    this.thumbnailUrl,
+    this.price,
   });
 
   final String id;
   final String name;
   final int ocopStar;
+  final String? thumbnailUrl;
+  final num? price;
 
   factory ChatContextProductModel.fromJson(Map<String, dynamic> json) {
+    final rawImage = json['thumbnailUrl'] ?? json['imageUrl'];
+    final rawPrice = json['minPrice'] ?? json['price'];
+    final parsedPrice = rawPrice is num
+        ? rawPrice
+        : rawPrice != null
+            ? num.tryParse(rawPrice.toString())
+            : null;
     return ChatContextProductModel(
       id: json['id']?.toString() ?? '',
       name: json['name']?.toString() ?? '',
       ocopStar: (json['ocopStar'] as num?)?.toInt() ?? 3,
+      thumbnailUrl: rawImage?.toString().trim().isNotEmpty == true
+          ? rawImage.toString().trim()
+          : null,
+      price: parsedPrice,
     );
   }
 }

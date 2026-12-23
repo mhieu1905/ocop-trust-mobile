@@ -204,7 +204,7 @@ class ProductCard extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(10, 9, 10, 9),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    mainAxisAlignment: MainAxisAlignment.start,
                     children: [
                       Text(
                         product.name,

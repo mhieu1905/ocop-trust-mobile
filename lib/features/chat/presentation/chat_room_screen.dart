@@ -11,6 +11,7 @@ import '../../../core/utils/formatters.dart';
 import '../../../shared/widgets/ocop_star_badge.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../auth/presentation/auth_controller.dart';
+import '../../catalog/presentation/catalog_providers.dart';
 import '../data/chat_api.dart';
 import '../data/chat_models.dart';
 
@@ -641,38 +642,9 @@ class _ChatBubble extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (message.contextProduct != null) ...[
-              InkWell(
-                onTap: () =>
-                    context.push('/products/${message.contextProduct!.id}'),
-                child: Container(
-                  padding: const EdgeInsets.all(8),
-                  margin: const EdgeInsets.only(bottom: 8),
-                  decoration: BoxDecoration(
-                    color: isMine
-                        ? Colors.white.withValues(alpha: 0.14)
-                        : AppColors.surfaceCanvas,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      OcopStarBadge(stars: message.contextProduct!.ocopStar),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: Text(
-                          message.contextProduct!.name,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w700,
-                            color: fgColor,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+              _ChatProductContextCard(
+                product: message.contextProduct!,
+                isMine: isMine,
               ),
             ],
             if (message.contextOrder != null) ...[
@@ -783,4 +755,124 @@ class ChatImageRemoveButton extends StatelessWidget {
           child: const Icon(Icons.close_rounded, size: 13, color: Colors.white),
         ),
       );
+}
+
+/// Embedded product preview card inside a chat bubble showing thumbnail,
+/// OCOP star badge, name, and VND price.
+class _ChatProductContextCard extends ConsumerWidget {
+  const _ChatProductContextCard({
+    required this.product,
+    required this.isMine,
+  });
+
+  final ChatContextProductModel product;
+  final bool isMine;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final detail = (product.thumbnailUrl == null || product.price == null)
+        ? ref.watch(productDetailProvider(product.id)).valueOrNull
+        : null;
+    final imageUrl = product.thumbnailUrl ?? detail?.displayImageUrl;
+    final price = product.price ?? detail?.minPrice;
+
+    final cardBg = isMine
+        ? Colors.white.withValues(alpha: 0.14)
+        : AppColors.surfaceCanvas;
+    final fgColor = isMine ? Colors.white : AppColors.textPrimary;
+    final priceColor = isMine ? AppColors.brandGoldSoft : AppColors.priceRed;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: cardBg,
+        borderRadius: BorderRadius.circular(12),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => context.push('/products/${product.id}'),
+          child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: SizedBox(
+                    width: 60,
+                    height: 60,
+                    child: imageUrl != null && imageUrl.isNotEmpty
+                        ? CachedNetworkImage(
+                            imageUrl: imageUrl,
+                            fit: BoxFit.cover,
+                            errorWidget: (_, __, ___) =>
+                                _ProductThumbFallback(isMine: isMine),
+                          )
+                        : _ProductThumbFallback(isMine: isMine),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Flexible(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      OcopStarBadge(stars: product.ocopStar),
+                      const SizedBox(height: 4),
+                      Text(
+                        product.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          height: 1.25,
+                          fontWeight: FontWeight.w700,
+                          color: fgColor,
+                        ),
+                      ),
+                      if (price != null && price > 0) ...[
+                        const SizedBox(height: 3),
+                        Text(
+                          AppFormatters.formatVnd(price),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                            color: priceColor,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ProductThumbFallback extends StatelessWidget {
+  const _ProductThumbFallback({required this.isMine});
+
+  final bool isMine;
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: isMine
+          ? Colors.white.withValues(alpha: 0.16)
+          : AppColors.brandPrimarySoft,
+      child: Center(
+        child: Icon(
+          Icons.eco_outlined,
+          size: 24,
+          color: isMine ? Colors.white : AppColors.brandPrimary,
+        ),
+      ),
+    );
+  }
 }

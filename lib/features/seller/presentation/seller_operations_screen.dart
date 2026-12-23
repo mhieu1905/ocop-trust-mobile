@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../app/theme/app_colors.dart';
 import '../../../core/media/media_upload_service.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/widgets/state_views.dart';
@@ -569,7 +570,7 @@ class _SellerShopFormState extends ConsumerState<_SellerShopForm> {
             ClipRRect(
               borderRadius: BorderRadius.circular(16),
               child: AspectRatio(
-                aspectRatio: 16 / 9,
+                aspectRatio: 16 / 10,
                 child: ColoredBox(
                   color: Theme.of(context).colorScheme.surfaceContainerHighest,
                   child: _SellerImage(
@@ -579,24 +580,41 @@ class _SellerShopFormState extends ConsumerState<_SellerShopForm> {
                 ),
               ),
             ),
+            const SizedBox(height: 6),
             Align(
               alignment: Alignment.centerRight,
               child: TextButton.icon(
+                style: TextButton.styleFrom(
+                  backgroundColor: AppColors.brandPrimarySoft,
+                  foregroundColor: AppColors.brandPrimaryDark,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                ),
                 onPressed: _saving ? null : () => _pickShopImage(isCover: true),
                 icon: const Icon(Icons.photo_camera_outlined, size: 18),
                 label: const Text('Đổi ảnh bìa'),
               ),
             ),
+            const SizedBox(height: 4),
             Row(
               children: [
                 Container(
-                  width: 80,
-                  height: 80,
+                  width: 84,
+                  height: 84,
                   decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.surface,
+                    color: AppColors.brandPrimaryTint,
                     shape: BoxShape.circle,
                     border: Border.all(
-                        color: Theme.of(context).colorScheme.outlineVariant),
+                      color: AppColors.brandPrimary.withValues(alpha: 0.28),
+                      width: 1.5,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.shadowSoft,
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
                   ),
                   padding: const EdgeInsets.all(4),
                   child: ClipOval(
@@ -614,7 +632,16 @@ class _SellerShopFormState extends ConsumerState<_SellerShopForm> {
                     children: [
                       Text('Logo gian hàng',
                           style: Theme.of(context).textTheme.titleSmall),
+                      const SizedBox(height: 6),
                       TextButton.icon(
+                        style: TextButton.styleFrom(
+                          backgroundColor: AppColors.brandPrimarySoft,
+                          foregroundColor: AppColors.brandPrimaryDark,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                        ),
                         onPressed: _saving
                             ? null
                             : () => _pickShopImage(isCover: false),

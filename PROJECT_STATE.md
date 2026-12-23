@@ -214,3 +214,9 @@
 - **Tương phản WCAG AA:** Đổi chữ/biểu tượng cảnh báo trên nền kem/vàng sang `AppColors.brandGoldDark` (tỷ lệ 5,15:1), lỗi trên nền đỏ nhạt sang `AppColors.priceRed`, và nhãn phụ ở menu `Gian hàng` cùng placeholder chọn địa giới ở `seller_onboarding_screen.dart` sang `AppColors.textSecondary` (6,31:1).
 - **Trợ năng & vùng chạm:** Bổ sung `Semantics` và thay `GestureDetector` rời rạc bằng `InkWell` cho thanh nhận diện gian hàng (Tổng quan), avatar gian hàng (tab Gian hàng) và mục điều hướng nổi; mở rộng vùng chạm tối thiểu 48×48 cho `_CircleHeaderButton`.
 - **Phản hồi & cỡ chữ:** Thêm `HapticFeedback.selectionClick()` khi chuyển tab Kênh Người bán và nâng các nhãn nhỏ dưới 11–12 px lên tối thiểu 11–12 px để dễ đọc khi tăng cỡ chữ hệ thống.
+
+## Tinh chỉnh thẻ sản phẩm, thẻ chat và hồ sơ gian hàng (23/12/2026)
+
+- **Thẻ sản phẩm (`ProductCard`):** Đổi `mainAxisAlignment` từ `spaceBetween` sang `start` để loại bỏ khoảng trống chết giữa tên sản phẩm và giá.
+- **Thẻ sản phẩm trong chat (`_ChatProductContextCard`):** Bổ sung ảnh thu nhỏ 60×60 và giá VND (đọc trực tiếp từ `ChatContextProductModel` nếu API có trả về hoặc tự lấy qua `productDetailProvider(productId)` đã cache trong Riverpod) kèm hiệu ứng chạm mở trang chi tiết.
+- **Hồ sơ gian hàng (`SellerShopEditorScreen`):** Tăng chiều cao khung ảnh bìa từ tỷ lệ `16/9` lên `16/10`; làm nổi bật khung logo 84×84 bằng nền tint, viền và đổ bóng nhẹ, đồng thời nhấn mạnh nút `Đổi ảnh bìa` và `Đổi logo` bằng nền mint dịu (`AppColors.brandPrimarySoft`).
