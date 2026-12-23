@@ -83,12 +83,16 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
     if (!_resetFormKey.currentState!.validate()) {
       return;
     }
-    final message = await ref.read(authControllerProvider.notifier).resetPassword(
-          email: _emailController.text.trim(),
-          otp: _otpController.text.trim(),
-          newPassword: _newPasswordController.text,
-        );
+    final message =
+        await ref.read(authControllerProvider.notifier).resetPassword(
+              email: _emailController.text.trim(),
+              otp: _otpController.text.trim(),
+              newPassword: _newPasswordController.text,
+            );
     if (message != null && mounted) {
+      if (ModalRoute.isCurrentOf(context) == true) {
+        TextInput.finishAutofillContext();
+      }
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(message)),
       );
@@ -184,212 +188,238 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                       const SizedBox(height: 16),
                     ],
                     if (!_otpSent)
-                      Form(
-                        key: _emailFormKey,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            TextFormField(
-                              controller: _emailController,
-                              keyboardType: TextInputType.emailAddress,
-                              textInputAction: TextInputAction.done,
-                              onFieldSubmitted: (_) => _requestOtp(),
-                              decoration: const InputDecoration(
-                                labelText: 'Email đã đăng ký',
-                                hintText: 'ban@example.com',
-                                prefixIcon: Icon(Icons.email_outlined),
+                      AutofillGroup(
+                        onDisposeAction: AutofillContextAction.cancel,
+                        child: Form(
+                          key: _emailFormKey,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              TextFormField(
+                                controller: _emailController,
+                                autofillHints: const [AutofillHints.email],
+                                keyboardType: TextInputType.emailAddress,
+                                textInputAction: TextInputAction.done,
+                                onFieldSubmitted: (_) => _requestOtp(),
+                                decoration: const InputDecoration(
+                                  labelText: 'Email đã đăng ký',
+                                  hintText: 'ban@example.com',
+                                  prefixIcon: Icon(Icons.email_outlined),
+                                ),
+                                validator: (value) {
+                                  final text = value?.trim() ?? '';
+                                  if (text.isEmpty) {
+                                    return 'Vui lòng nhập email';
+                                  }
+                                  if (!text.contains('@') ||
+                                      !text.contains('.')) {
+                                    return 'Email không đúng định dạng';
+                                  }
+                                  return null;
+                                },
                               ),
-                              validator: (value) {
-                                final text = value?.trim() ?? '';
-                                if (text.isEmpty) {
-                                  return 'Vui lòng nhập email';
-                                }
-                                if (!text.contains('@') || !text.contains('.')) {
-                                  return 'Email không đúng định dạng';
-                                }
-                                return null;
-                              },
-                            ),
-                            const SizedBox(height: 20),
-                            ElevatedButton(
-                              onPressed: authState.isLoading
-                                  ? null
-                                  : () => _requestOtp(),
-                              child: authState.isLoading
-                                  ? const SizedBox(
-                                      height: 20,
-                                      width: 20,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        color: Colors.white,
-                                      ),
-                                    )
-                                  : const Text('Gửi mã OTP'),
-                            ),
-                          ],
+                              const SizedBox(height: 20),
+                              ElevatedButton(
+                                onPressed: authState.isLoading
+                                    ? null
+                                    : () => _requestOtp(),
+                                child: authState.isLoading
+                                    ? const SizedBox(
+                                        height: 20,
+                                        width: 20,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: Colors.white,
+                                        ),
+                                      )
+                                    : const Text('Gửi mã OTP'),
+                              ),
+                            ],
+                          ),
                         ),
                       )
                     else
-                      Form(
-                        key: _resetFormKey,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 10,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.surfaceCanvas,
-                                borderRadius: BorderRadius.circular(12),
-                                border:
-                                    Border.all(color: AppColors.borderSubtle),
-                              ),
-                              child: Row(
-                                children: [
-                                  const Icon(
-                                    Icons.alternate_email_rounded,
-                                    size: 18,
-                                    color: AppColors.brandPrimary,
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: Text(
-                                      _emailController.text.trim(),
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w600,
-                                        fontSize: 13.5,
+                      AutofillGroup(
+                        onDisposeAction: AutofillContextAction.cancel,
+                        child: Form(
+                          key: _resetFormKey,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 10,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.surfaceCanvas,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border:
+                                      Border.all(color: AppColors.borderSubtle),
+                                ),
+                                child: Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.alternate_email_rounded,
+                                      size: 18,
+                                      color: AppColors.brandPrimary,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        _emailController.text.trim(),
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 13.5,
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                  TextButton(
-                                    onPressed: authState.isLoading
-                                        ? null
-                                        : () {
-                                            ref
-                                                .read(
-                                                  authControllerProvider
-                                                      .notifier,
-                                                )
-                                                .clearError();
-                                            setState(() => _otpSent = false);
-                                          },
-                                    child: const Text('Đổi email'),
-                                  ),
+                                    TextButton(
+                                      onPressed: authState.isLoading
+                                          ? null
+                                          : () {
+                                              ref
+                                                  .read(
+                                                    authControllerProvider
+                                                        .notifier,
+                                                  )
+                                                  .clearError();
+                                              TextInput.finishAutofillContext(
+                                                shouldSave: false,
+                                              );
+                                              setState(() => _otpSent = false);
+                                            },
+                                      child: const Text('Đổi email'),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 14),
+                              TextFormField(
+                                controller: _otpController,
+                                autofillHints: const [
+                                  AutofillHints.oneTimeCode,
                                 ],
+                                keyboardType: TextInputType.number,
+                                textInputAction: TextInputAction.next,
+                                maxLength: 6,
+                                inputFormatters: [
+                                  FilteringTextInputFormatter.digitsOnly,
+                                ],
+                                decoration: const InputDecoration(
+                                  labelText: 'Mã OTP (6 chữ số)',
+                                  hintText: 'Nhập mã OTP từ email',
+                                  prefixIcon: Icon(Icons.pin_outlined),
+                                  counterText: '',
+                                ),
+                                validator: (value) {
+                                  final text = value?.trim() ?? '';
+                                  if (text.length != 6) {
+                                    return 'Mã OTP phải gồm đúng 6 chữ số';
+                                  }
+                                  return null;
+                                },
                               ),
-                            ),
-                            const SizedBox(height: 14),
-                            TextFormField(
-                              controller: _otpController,
-                              keyboardType: TextInputType.number,
-                              textInputAction: TextInputAction.next,
-                              maxLength: 6,
-                              inputFormatters: [
-                                FilteringTextInputFormatter.digitsOnly,
-                              ],
-                              decoration: const InputDecoration(
-                                labelText: 'Mã OTP (6 chữ số)',
-                                hintText: 'Nhập mã OTP từ email',
-                                prefixIcon: Icon(Icons.pin_outlined),
-                                counterText: '',
-                              ),
-                              validator: (value) {
-                                final text = value?.trim() ?? '';
-                                if (text.length != 6) {
-                                  return 'Mã OTP phải gồm đúng 6 chữ số';
-                                }
-                                return null;
-                              },
-                            ),
-                            const SizedBox(height: 14),
-                            TextFormField(
-                              controller: _newPasswordController,
-                              obscureText: _obscureNew,
-                              textInputAction: TextInputAction.next,
-                              decoration: InputDecoration(
-                                labelText: 'Mật khẩu mới',
-                                hintText: 'Tối thiểu 6 ký tự',
-                                prefixIcon:
-                                    const Icon(Icons.lock_outline_rounded),
-                                suffixIcon: IconButton(
-                                  onPressed: () => setState(
-                                    () => _obscureNew = !_obscureNew,
-                                  ),
-                                  icon: Icon(
-                                    _obscureNew
-                                        ? Icons.visibility_outlined
-                                        : Icons.visibility_off_outlined,
+                              const SizedBox(height: 14),
+                              TextFormField(
+                                controller: _newPasswordController,
+                                autofillHints: const [
+                                  AutofillHints.newPassword,
+                                ],
+                                obscureText: _obscureNew,
+                                textInputAction: TextInputAction.next,
+                                decoration: InputDecoration(
+                                  labelText: 'Mật khẩu mới',
+                                  hintText: 'Tối thiểu 6 ký tự',
+                                  prefixIcon:
+                                      const Icon(Icons.lock_outline_rounded),
+                                  suffixIcon: IconButton(
+                                    tooltip: _obscureNew
+                                        ? 'Hiện mật khẩu mới'
+                                        : 'Ẩn mật khẩu mới',
+                                    onPressed: () => setState(
+                                      () => _obscureNew = !_obscureNew,
+                                    ),
+                                    icon: Icon(
+                                      _obscureNew
+                                          ? Icons.visibility_outlined
+                                          : Icons.visibility_off_outlined,
+                                    ),
                                   ),
                                 ),
+                                validator: (value) {
+                                  if (value == null || value.length < 6) {
+                                    return 'Mật khẩu mới tối thiểu 6 ký tự';
+                                  }
+                                  if (value.length > 100) {
+                                    return 'Mật khẩu tối đa 100 ký tự';
+                                  }
+                                  return null;
+                                },
                               ),
-                              validator: (value) {
-                                if (value == null || value.length < 6) {
-                                  return 'Mật khẩu mới tối thiểu 6 ký tự';
-                                }
-                                if (value.length > 100) {
-                                  return 'Mật khẩu tối đa 100 ký tự';
-                                }
-                                return null;
-                              },
-                            ),
-                            const SizedBox(height: 14),
-                            TextFormField(
-                              controller: _confirmPasswordController,
-                              obscureText: _obscureConfirm,
-                              textInputAction: TextInputAction.done,
-                              onFieldSubmitted: (_) => _submitReset(),
-                              decoration: InputDecoration(
-                                labelText: 'Xác nhận mật khẩu mới',
-                                prefixIcon:
-                                    const Icon(Icons.lock_outline_rounded),
-                                suffixIcon: IconButton(
-                                  onPressed: () => setState(
-                                    () => _obscureConfirm = !_obscureConfirm,
-                                  ),
-                                  icon: Icon(
-                                    _obscureConfirm
-                                        ? Icons.visibility_outlined
-                                        : Icons.visibility_off_outlined,
+                              const SizedBox(height: 14),
+                              TextFormField(
+                                controller: _confirmPasswordController,
+                                autofillHints: const [
+                                  AutofillHints.newPassword,
+                                ],
+                                obscureText: _obscureConfirm,
+                                textInputAction: TextInputAction.done,
+                                onFieldSubmitted: (_) => _submitReset(),
+                                decoration: InputDecoration(
+                                  labelText: 'Xác nhận mật khẩu mới',
+                                  prefixIcon:
+                                      const Icon(Icons.lock_outline_rounded),
+                                  suffixIcon: IconButton(
+                                    tooltip: _obscureConfirm
+                                        ? 'Hiện mật khẩu xác nhận'
+                                        : 'Ẩn mật khẩu xác nhận',
+                                    onPressed: () => setState(
+                                      () => _obscureConfirm = !_obscureConfirm,
+                                    ),
+                                    icon: Icon(
+                                      _obscureConfirm
+                                          ? Icons.visibility_outlined
+                                          : Icons.visibility_off_outlined,
+                                    ),
                                   ),
                                 ),
+                                validator: (value) {
+                                  if (value != _newPasswordController.text) {
+                                    return 'Mật khẩu xác nhận không khớp';
+                                  }
+                                  return null;
+                                },
                               ),
-                              validator: (value) {
-                                if (value != _newPasswordController.text) {
-                                  return 'Mật khẩu xác nhận không khớp';
-                                }
-                                return null;
-                              },
-                            ),
-                            const SizedBox(height: 20),
-                            ElevatedButton(
-                              onPressed:
-                                  authState.isLoading ? null : _submitReset,
-                              child: authState.isLoading
-                                  ? const SizedBox(
-                                      height: 20,
-                                      width: 20,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        color: Colors.white,
-                                      ),
-                                    )
-                                  : const Text('Đặt lại mật khẩu'),
-                            ),
-                            const SizedBox(height: 10),
-                            TextButton(
-                              onPressed: (authState.isLoading ||
-                                      _resendCooldownSeconds > 0)
-                                  ? null
-                                  : () => _requestOtp(isResend: true),
-                              child: Text(
-                                _resendCooldownSeconds > 0
-                                    ? 'Gửi lại mã sau ${_resendCooldownSeconds}s'
-                                    : 'Gửi lại mã OTP',
+                              const SizedBox(height: 20),
+                              ElevatedButton(
+                                onPressed:
+                                    authState.isLoading ? null : _submitReset,
+                                child: authState.isLoading
+                                    ? const SizedBox(
+                                        height: 20,
+                                        width: 20,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: Colors.white,
+                                        ),
+                                      )
+                                    : const Text('Đặt lại mật khẩu'),
                               ),
-                            ),
-                          ],
+                              const SizedBox(height: 10),
+                              TextButton(
+                                onPressed: (authState.isLoading ||
+                                        _resendCooldownSeconds > 0)
+                                    ? null
+                                    : () => _requestOtp(isResend: true),
+                                child: Text(
+                                  _resendCooldownSeconds > 0
+                                      ? 'Gửi lại mã sau ${_resendCooldownSeconds}s'
+                                      : 'Gửi lại mã OTP',
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                   ],

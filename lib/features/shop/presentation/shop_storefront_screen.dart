@@ -7,6 +7,7 @@ import '../../../app/theme/app_colors.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/widgets/shimmer_skeleton.dart';
+import '../../../shared/widgets/load_more_footer.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../../shared/widgets/surface_card.dart';
 import '../../auth/presentation/auth_controller.dart';
@@ -132,7 +133,9 @@ class _ShopStorefrontScreenState extends ConsumerState<ShopStorefrontScreen> {
   @override
   Widget build(BuildContext context) {
     final shopAsync = ref.watch(publicShopDetailProvider(widget.shopId));
-    final productsAsync = ref.watch(shopProductsProvider(_productsKey));
+    final productsAsync = ref.watch(shopProductsPagesProvider(_productsKey));
+    final productsController =
+        ref.read(shopProductsPagesProvider(_productsKey).notifier);
     final isFollowing = ref
             .watch(followingShopIdsProvider)
             .valueOrNull
@@ -163,7 +166,7 @@ class _ShopStorefrontScreenState extends ConsumerState<ShopStorefrontScreen> {
             color: AppColors.brandPrimary,
             onRefresh: () async {
               ref.invalidate(publicShopDetailProvider(widget.shopId));
-              ref.invalidate(shopProductsProvider(_productsKey));
+              ref.invalidate(shopProductsPagesProvider(_productsKey));
               await ref.read(publicShopDetailProvider(widget.shopId).future);
             },
             child: CustomScrollView(
@@ -351,7 +354,7 @@ class _ShopStorefrontScreenState extends ConsumerState<ShopStorefrontScreen> {
                                         'Tham gia: ${AppFormatters.formatDate(shop.createdAt!)}',
                                         style: const TextStyle(
                                           fontSize: 12,
-                                          color: AppColors.textMuted,
+                                          color: AppColors.textSecondary,
                                         ),
                                       ),
                                     )
@@ -431,6 +434,7 @@ class _ShopStorefrontScreenState extends ConsumerState<ShopStorefrontScreen> {
                             suffixIcon: (_searchKeyword != null &&
                                     _searchKeyword!.isNotEmpty)
                                 ? IconButton(
+                                    tooltip: 'Xóa từ khóa tìm kiếm',
                                     onPressed: () {
                                       _searchController.clear();
                                       setState(() => _searchKeyword = null);
@@ -540,8 +544,8 @@ class _ShopStorefrontScreenState extends ConsumerState<ShopStorefrontScreen> {
                       message: error is ApiException
                           ? error.message
                           : 'Không thể tải danh sách sản phẩm gian hàng.',
-                      onRetry: () =>
-                          ref.invalidate(shopProductsProvider(_productsKey)),
+                      onRetry: () => ref
+                          .invalidate(shopProductsPagesProvider(_productsKey)),
                     ),
                   ),
                   data: (paginated) {
@@ -584,6 +588,14 @@ class _ShopStorefrontScreenState extends ConsumerState<ShopStorefrontScreen> {
                     );
                   },
                 ),
+                if (productsAsync.asData?.value.hasNextPage == true)
+                  SliverToBoxAdapter(
+                    child: LoadMoreFooter(
+                      isLoading: productsAsync.asData!.value.isLoadingMore,
+                      hasError: productsAsync.asData!.value.loadMoreFailed,
+                      onLoadMore: productsController.loadMore,
+                    ),
+                  ),
               ],
             ),
           );

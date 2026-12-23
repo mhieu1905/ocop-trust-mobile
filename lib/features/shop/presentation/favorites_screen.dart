@@ -8,6 +8,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/widgets/ocop_star_badge.dart';
 import '../../../shared/widgets/shimmer_skeleton.dart';
+import '../../../shared/widgets/load_more_footer.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../../shared/widgets/surface_card.dart';
 import '../../auth/presentation/auth_controller.dart';
@@ -69,7 +70,7 @@ class _WishlistProductsTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final wishlistAsync = ref.watch(myWishlistListProvider);
+    final wishlistAsync = ref.watch(myWishlistPagesProvider('all'));
 
     return wishlistAsync.when(
       loading: () => const CardListSkeleton(itemCount: 4),
@@ -77,9 +78,10 @@ class _WishlistProductsTab extends ConsumerWidget {
         message: error is ApiException
             ? error.message
             : 'Không thể tải danh sách sản phẩm yêu thích.',
-        onRetry: () => ref.invalidate(myWishlistListProvider),
+        onRetry: () => ref.invalidate(myWishlistPagesProvider('all')),
       ),
-      data: (items) {
+      data: (paginated) {
+        final items = paginated.items;
         if (items.isEmpty) {
           return EmptyStateView(
             icon: Icons.favorite_border_rounded,
@@ -93,12 +95,21 @@ class _WishlistProductsTab extends ConsumerWidget {
 
         return RefreshIndicator(
           color: AppColors.brandPrimary,
-          onRefresh: () async => ref.invalidate(myWishlistListProvider),
+          onRefresh: () async => ref.invalidate(myWishlistPagesProvider('all')),
           child: ListView.separated(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
-            itemCount: items.length,
+            itemCount: items.length + (paginated.hasNextPage ? 1 : 0),
             separatorBuilder: (_, __) => const SizedBox(height: 12),
             itemBuilder: (context, index) {
+              if (index == items.length) {
+                return LoadMoreFooter(
+                  isLoading: paginated.isLoadingMore,
+                  hasError: paginated.loadMoreFailed,
+                  onLoadMore: ref
+                      .read(myWishlistPagesProvider('all').notifier)
+                      .loadMore,
+                );
+              }
               final item = items[index];
               return SurfaceCard(
                 padding: const EdgeInsets.all(12),
@@ -177,7 +188,7 @@ class _WishlistProductsTab extends ConsumerWidget {
                         await HapticFeedback.lightImpact();
                         await ref
                             .read(wishlistIdsProvider.notifier)
-                            .toggle(item.productId);
+                            .toggle(item.productId, currentlySaved: true);
                       },
                       icon: const Icon(
                         Icons.favorite_rounded,
@@ -200,7 +211,7 @@ class _FollowedShopsTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final shopsAsync = ref.watch(myFollowingShopsListProvider);
+    final shopsAsync = ref.watch(myFollowingShopsPagesProvider('all'));
 
     return shopsAsync.when(
       loading: () => const CardListSkeleton(itemCount: 4),
@@ -208,9 +219,10 @@ class _FollowedShopsTab extends ConsumerWidget {
         message: error is ApiException
             ? error.message
             : 'Không thể tải danh sách gian hàng đang theo dõi.',
-        onRetry: () => ref.invalidate(myFollowingShopsListProvider),
+        onRetry: () => ref.invalidate(myFollowingShopsPagesProvider('all')),
       ),
-      data: (shops) {
+      data: (paginated) {
+        final shops = paginated.items;
         if (shops.isEmpty) {
           return EmptyStateView(
             icon: Icons.storefront_outlined,
@@ -224,12 +236,22 @@ class _FollowedShopsTab extends ConsumerWidget {
 
         return RefreshIndicator(
           color: AppColors.brandPrimary,
-          onRefresh: () async => ref.invalidate(myFollowingShopsListProvider),
+          onRefresh: () async =>
+              ref.invalidate(myFollowingShopsPagesProvider('all')),
           child: ListView.separated(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
-            itemCount: shops.length,
+            itemCount: shops.length + (paginated.hasNextPage ? 1 : 0),
             separatorBuilder: (_, __) => const SizedBox(height: 12),
             itemBuilder: (context, index) {
+              if (index == shops.length) {
+                return LoadMoreFooter(
+                  isLoading: paginated.isLoadingMore,
+                  hasError: paginated.loadMoreFailed,
+                  onLoadMore: ref
+                      .read(myFollowingShopsPagesProvider('all').notifier)
+                      .loadMore,
+                );
+              }
               final shop = shops[index];
               return SurfaceCard(
                 padding: const EdgeInsets.all(14),
@@ -293,7 +315,7 @@ class _FollowedShopsTab extends ConsumerWidget {
                         await HapticFeedback.lightImpact();
                         await ref
                             .read(followingShopIdsProvider.notifier)
-                            .toggle(shop.shopId);
+                            .toggle(shop.shopId, currentlySaved: true);
                       },
                       child: const Text('Bỏ theo dõi'),
                     ),

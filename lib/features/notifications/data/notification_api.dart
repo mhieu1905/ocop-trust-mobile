@@ -4,7 +4,9 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/config/env.dart';
 import '../../../core/network/api_client.dart';
+import '../../../core/network/api_page.dart';
 import '../../../core/network/network_status_provider.dart';
+import '../../../core/network/paginated_list_controller.dart';
 import '../../../core/storage/token_storage.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../chat/data/chat_api.dart';
@@ -16,7 +18,7 @@ class NotificationApi {
 
   final ApiClient _apiClient;
 
-  Future<List<NotificationModel>> getNotifications({
+  Future<ApiPage<NotificationModel>> getNotifications({
     int page = 1,
     int limit = 20,
     bool unreadOnly = false,
@@ -44,7 +46,7 @@ class NotificationApi {
         return const <NotificationModel>[];
       },
     );
-    return response.data;
+    return apiPageFromEnvelope(response, page: page, limit: limit);
   }
 
   Future<int> getUnreadCount() async {
@@ -263,15 +265,18 @@ final unreadNotificationCountProvider =
 );
 
 /// Fetches paginated notification inbox filtered by `unreadOnly`.
-final notificationsListProvider =
-    FutureProvider.family<List<NotificationModel>, bool>(
-  (ref, unreadOnly) async {
-    final authState = ref.watch(authControllerProvider);
-    if (!authState.isAuthenticated) {
-      return const <NotificationModel>[];
-    }
-    return ref
-        .watch(notificationApiProvider)
-        .getNotifications(unreadOnly: unreadOnly);
-  },
+final notificationsListProvider = AsyncNotifierProvider.autoDispose.family<
+    PaginatedListController<NotificationModel, bool>,
+    PaginatedList<NotificationModel>,
+    bool>(
+  () => PaginatedListController(
+    (ref, unreadOnly) {
+      final userId =
+          ref.watch(authControllerProvider.select((auth) => auth.user?.id));
+      if (userId == null) return null;
+      final api = ref.watch(notificationApiProvider);
+      return (page) => api.getNotifications(page: page, unreadOnly: unreadOnly);
+    },
+    (notification) => notification.id,
+  ),
 );

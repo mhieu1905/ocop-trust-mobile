@@ -280,7 +280,6 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                               Checkbox(
                                 value: isAllSelected,
                                 activeColor: AppColors.brandPrimary,
-                                visualDensity: VisualDensity.compact,
                                 onChanged: (checked) => _toggleAllSelection(
                                   cart,
                                   checked ?? false,
@@ -331,7 +330,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                             backgroundColor: AppColors.brandGoldCta,
                             foregroundColor: AppColors.brandGoldCtaText,
                             disabledBackgroundColor: AppColors.borderSubtle,
-                            disabledForegroundColor: AppColors.textMuted,
+                            disabledForegroundColor: AppColors.textSecondary,
                             minimumSize: const Size(124, 46),
                             padding: const EdgeInsets.symmetric(horizontal: 16),
                           ),
@@ -398,12 +397,11 @@ class _ShopCartGroupCard extends StatelessWidget {
           Row(
             children: [
               SizedBox(
-                width: 28,
-                height: 28,
+                width: kMinInteractiveDimension,
+                height: kMinInteractiveDimension,
                 child: Checkbox(
                   value: allInShopSelected,
                   activeColor: AppColors.brandPrimary,
-                  visualDensity: VisualDensity.compact,
                   onChanged: (checked) => onToggleShop(checked ?? false),
                 ),
               ),
@@ -488,12 +486,11 @@ class _CartItemRow extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.only(top: 20, right: 4),
           child: SizedBox(
-            width: 28,
-            height: 28,
+            width: kMinInteractiveDimension,
+            height: kMinInteractiveDimension,
             child: Checkbox(
               value: isSelected,
               activeColor: AppColors.brandPrimary,
-              visualDensity: VisualDensity.compact,
               onChanged: (checked) => onToggleSelected(checked ?? false),
             ),
           ),
@@ -582,7 +579,9 @@ class _CartItemRow extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 8),
-              Row(
+              Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
                 children: [
                   Container(
                     decoration: BoxDecoration(
@@ -599,25 +598,27 @@ class _CartItemRow extends StatelessWidget {
                               ? null
                               : () => onUpdateQuantity(item, item.quantity - 1),
                         ),
-                        SizedBox(
-                          width: 32,
-                          child: Center(
-                            child: isBusy
-                                ? const SizedBox(
-                                    width: 14,
-                                    height: 14,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: AppColors.brandPrimary,
+                        Flexible(
+                          child: SizedBox(
+                            width: 32,
+                            child: Center(
+                              child: isBusy
+                                  ? const SizedBox(
+                                      width: 14,
+                                      height: 14,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: AppColors.brandPrimary,
+                                      ),
+                                    )
+                                  : Text(
+                                      '${item.quantity}',
+                                      style: const TextStyle(
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w700,
+                                      ),
                                     ),
-                                  )
-                                : Text(
-                                    '${item.quantity}',
-                                    style: const TextStyle(
-                                      fontSize: 13.5,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
+                            ),
                           ),
                         ),
                         _MiniQtyButton(
@@ -629,10 +630,13 @@ class _CartItemRow extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const Spacer(),
                   IconButton(
                     tooltip: 'Xóa sản phẩm',
-                    visualDensity: VisualDensity.compact,
+                    constraints: const BoxConstraints(
+                      minWidth: kMinInteractiveDimension,
+                      minHeight: kMinInteractiveDimension,
+                    ),
+                    padding: EdgeInsets.zero,
                     onPressed: isBusy ? null : () => onRemoveItem(item),
                     icon: const Icon(
                       Icons.delete_outline_rounded,
@@ -662,14 +666,13 @@ class _MiniQtyButton extends StatelessWidget {
       customBorder: const CircleBorder(),
       onTap: onPressed,
       child: SizedBox(
-        width: 30,
-        height: 30,
+        width: kMinInteractiveDimension,
+        height: kMinInteractiveDimension,
         child: Icon(
           icon,
           size: 16,
-          color: onPressed == null
-              ? AppColors.textMuted
-              : AppColors.textPrimary,
+          color:
+              onPressed == null ? AppColors.textMuted : AppColors.textPrimary,
         ),
       ),
     );

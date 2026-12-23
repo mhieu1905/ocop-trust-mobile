@@ -150,7 +150,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ),
                   const SizedBox(height: 10),
                   SizedBox(
-                    height: 36,
+                    height: kMinInteractiveDimension,
                     child: ListView(
                       scrollDirection: Axis.horizontal,
                       children: [
@@ -253,6 +253,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     subtitle: 'Cá nhân hóa từ đặc sản bạn yêu thích',
                     asyncData: forYouAsync,
                     onQuickAdd: _quickAddToCart,
+                    preOrderLabelColor: AppColors.brandGoldCtaText,
                   ),
                   const SizedBox(height: 24),
                   _OcopMapBannerCard(
@@ -497,8 +498,8 @@ class _HeaderIconButton extends StatelessWidget {
               customBorder: const CircleBorder(),
               onTap: onTap,
               child: SizedBox(
-                width: 40,
-                height: 40,
+                width: kMinInteractiveDimension,
+                height: kMinInteractiveDimension,
                 child: Icon(icon, color: iconColor, size: 20),
               ),
             ),
@@ -709,24 +710,32 @@ class _MiniTabPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-        decoration: BoxDecoration(
-          color: selected ? AppColors.brandPrimary : AppColors.surfaceCard,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(
-            color: selected ? AppColors.brandPrimary : AppColors.borderSubtle,
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(999),
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          alignment: Alignment.center,
+          constraints: const BoxConstraints(
+            minWidth: kMinInteractiveDimension,
           ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 12.5,
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-            color: selected ? Colors.white : AppColors.textSecondary,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+          decoration: BoxDecoration(
+            color: selected ? AppColors.brandPrimary : AppColors.surfaceCard,
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(
+              color: selected ? AppColors.brandPrimary : AppColors.borderSubtle,
+            ),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+              color: selected ? Colors.white : AppColors.textSecondary,
+            ),
           ),
         ),
       ),
@@ -762,6 +771,7 @@ class _ProductGrid extends StatelessWidget {
           product: product,
           onTap: () => context.push('/products/${product.id}'),
           onQuickAdd: () => onQuickAdd(product),
+          preOrderLabelColor: AppColors.brandGoldCtaText,
         );
       },
     );

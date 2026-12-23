@@ -519,14 +519,10 @@ class _ProvinceDetailSheet extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final productsAsync = ref.watch(
-      provincePreviewProductsProvider(
-        ProvincePreviewKey(
-          provinceCode: shape.code,
-          ocopStar: selectedStar,
-        ),
-      ),
+    final productsProvider = provincePreviewProductsProvider(
+      ProvincePreviewKey(provinceCode: shape.code, ocopStar: selectedStar),
     );
+    final productsAsync = ref.watch(productsProvider);
 
     return SafeArea(
       child: Column(
@@ -647,15 +643,25 @@ class _ProvinceDetailSheet extends ConsumerWidget {
                 ),
                 const SizedBox(height: 10),
                 productsAsync.when(
+                  skipLoadingOnRefresh: false,
                   loading: () => const Center(
                     child: Padding(
                       padding: EdgeInsets.all(20),
                       child: CircularProgressIndicator(),
                     ),
                   ),
-                  error: (_, __) => const Text(
-                    'Không thể tải danh sách đặc sản của tỉnh này.',
-                    style: TextStyle(color: AppColors.textSecondary),
+                  error: (_, __) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Không thể tải danh sách đặc sản của tỉnh này.',
+                        style: TextStyle(color: AppColors.textSecondary),
+                      ),
+                      TextButton(
+                        onPressed: () => ref.invalidate(productsProvider),
+                        child: const Text('Thử lại'),
+                      ),
+                    ],
                   ),
                   data: (products) {
                     if (products.isEmpty) {

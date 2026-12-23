@@ -275,7 +275,7 @@ class _VoucherTicketCard extends StatelessWidget {
                             style: const TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.textMuted,
+                              color: AppColors.textSecondary,
                             ),
                           ),
                       ],
@@ -319,7 +319,7 @@ class _VoucherTicketCard extends StatelessWidget {
                             'HSD: ${AppFormatters.formatDate(voucher.endAt!)}',
                             style: const TextStyle(
                               fontSize: 11.5,
-                              color: AppColors.textMuted,
+                              color: AppColors.textSecondary,
                             ),
                           ),
                       ],

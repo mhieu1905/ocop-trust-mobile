@@ -25,7 +25,12 @@ class _QrScannerScreenState extends ConsumerState<QrScannerScreen> {
   final ImagePicker _imagePicker = ImagePicker();
   bool _isNavigating = false;
   bool _isAnalyzingGallery = false;
+  bool _isRetryingCamera = false;
   bool _torchEnabled = false;
+
+  bool get _isCameraPermissionDenied =>
+      _scannerController.value.error?.errorCode ==
+      MobileScannerErrorCode.permissionDenied;
 
   @override
   void dispose() {
@@ -34,19 +39,35 @@ class _QrScannerScreenState extends ConsumerState<QrScannerScreen> {
   }
 
   Future<void> _navigateToTarget(ParsedTraceabilityQrTarget target) async {
+    if (_isNavigating) return;
+    setState(() => _isNavigating = true);
     await HapticFeedback.mediumImpact();
     await ref.read(scanHistoryControllerProvider.notifier).recordScan(
           hash: target.hash,
           isBatch: target.isBatch,
         );
-    setState(() => _isNavigating = true);
+    if (!mounted) return;
     await _scannerController.stop();
     if (mounted) {
       await context.push(target.routePath);
     }
     if (mounted) {
       setState(() => _isNavigating = false);
+      if (!_isCameraPermissionDenied) {
+        await _scannerController.start();
+      }
+    }
+  }
+
+  Future<void> _retryCamera() async {
+    if (_isRetryingCamera || _isAnalyzingGallery || _isNavigating) return;
+    setState(() => _isRetryingCamera = true);
+    try {
       await _scannerController.start();
+    } finally {
+      if (mounted) {
+        setState(() => _isRetryingCamera = false);
+      }
     }
   }
 
@@ -85,13 +106,10 @@ class _QrScannerScreenState extends ConsumerState<QrScannerScreen> {
       return;
     }
 
-    final picked = await _imagePicker.pickImage(source: ImageSource.gallery);
-    if (picked == null || !mounted) {
-      return;
-    }
-
     setState(() => _isAnalyzingGallery = true);
     try {
+      final picked = await _imagePicker.pickImage(source: ImageSource.gallery);
+      if (picked == null || !mounted) return;
       final capture = await _scannerController.analyzeImage(picked.path);
       if (!mounted) {
         return;
@@ -135,7 +153,9 @@ class _QrScannerScreenState extends ConsumerState<QrScannerScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Không thể phân tích mã QR từ ảnh này. Vui lòng thử ảnh rõ nét hơn.'),
+            content: Text(
+              'Không thể phân tích mã QR từ ảnh này. Vui lòng thử ảnh rõ nét hơn.',
+            ),
             backgroundColor: AppColors.statusDanger,
           ),
         );
@@ -218,7 +238,7 @@ class _QrScannerScreenState extends ConsumerState<QrScannerScreen> {
                                   Icon(
                                     Icons.qr_code_scanner_rounded,
                                     size: 42,
-                                    color: AppColors.textMuted,
+                                    color: AppColors.textSecondary,
                                   ),
                                   SizedBox(height: 10),
                                   Text(
@@ -301,7 +321,7 @@ class _QrScannerScreenState extends ConsumerState<QrScannerScreen> {
                                 icon: const Icon(
                                   Icons.delete_outline_rounded,
                                   size: 19,
-                                  color: AppColors.textMuted,
+                                  color: AppColors.textSecondary,
                                 ),
                               ),
                               onTap: () => Navigator.of(sheetContext).pop(item),
@@ -330,9 +350,9 @@ class _QrScannerScreenState extends ConsumerState<QrScannerScreen> {
   }
 
   Future<void> _openManualLookupDialog() async {
-    final controller = TextEditingController();
     final formKey = GlobalKey<FormState>();
     bool isBatchLookup = false;
+    String? enteredCode;
 
     final enteredTarget = await showDialog<ParsedTraceabilityQrTarget>(
       context: context,
@@ -370,7 +390,7 @@ class _QrScannerScreenState extends ConsumerState<QrScannerScreen> {
                     ),
                     const SizedBox(height: 12),
                     TextFormField(
-                      controller: controller,
+                      onSaved: (value) => enteredCode = value,
                       maxLines: 2,
                       decoration: const InputDecoration(
                         hintText:
@@ -402,9 +422,10 @@ class _QrScannerScreenState extends ConsumerState<QrScannerScreen> {
                   ),
                   onPressed: () {
                     if (formKey.currentState!.validate()) {
+                      formKey.currentState!.save();
                       Navigator.of(context).pop(
                         TraceabilityApi.parseQrTarget(
-                          controller.text,
+                          enteredCode!,
                           defaultIsBatch: isBatchLookup,
                         ),
                       );
@@ -419,7 +440,6 @@ class _QrScannerScreenState extends ConsumerState<QrScannerScreen> {
       },
     );
 
-    controller.dispose();
     if (enteredTarget != null && mounted) {
       await _navigateToTarget(enteredTarget);
     }
@@ -433,170 +453,261 @@ class _QrScannerScreenState extends ConsumerState<QrScannerScreen> {
 
     return Scaffold(
       backgroundColor: Colors.black,
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          MobileScanner(
-            controller: _scannerController,
-            onDetect: _handleBarcodeDetect,
-          ),
-          const _ScannerOverlay(),
-          Positioned(
-            top: topPadding + 10,
-            left: 16,
-            right: 16,
-            child: Row(
-              children: [
-                const Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Quét QR nguồn gốc',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -0.3,
-                        ),
-                      ),
-                      SizedBox(height: 2),
-                      Text(
-                        'Xác thực sản phẩm & lô sản xuất OCOP chuẩn Blockchain v2',
-                        style: TextStyle(
-                          color: Colors.white70,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                _OverlayIconButton(
-                  icon: _torchEnabled
-                      ? Icons.flash_on_rounded
-                      : Icons.flash_off_rounded,
-                  active: _torchEnabled,
-                  tooltip: 'Bật/tắt đèn flash',
-                  onTap: () async {
-                    await _scannerController.toggleTorch();
-                    if (mounted) {
-                      setState(() => _torchEnabled = !_torchEnabled);
-                    }
-                  },
-                ),
-                const SizedBox(width: 8),
-                _OverlayIconButton(
-                  icon: Icons.history_rounded,
-                  tooltip: 'Lịch sử quét ($historyCount)',
-                  badgeCount: historyCount,
-                  onTap: _openHistorySheet,
-                ),
-                const SizedBox(width: 8),
-                _OverlayIconButton(
-                  icon: Icons.keyboard_alt_outlined,
-                  tooltip: 'Nhập mã thủ công',
-                  onTap: _openManualLookupDialog,
-                ),
-              ],
-            ),
-          ),
-          Positioned(
-            left: 20,
-            right: 20,
-            bottom: 24,
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-              decoration: BoxDecoration(
-                color: const Color(0xFF0F172A).withValues(alpha: 0.84),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.14),
-                ),
-              ),
+      body: ValueListenableBuilder<MobileScannerState>(
+        valueListenable: _scannerController,
+        child: _buildScannerSurface(topPadding, historyCount),
+        builder: (context, _, scannerSurface) {
+          final denied = _isCameraPermissionDenied;
+          return IndexedStack(
+            sizing: StackFit.expand,
+            index: denied ? 1 : 0,
+            children: [
+              TickerMode(enabled: !denied, child: scannerSurface!),
+              if (denied) _buildPermissionDeniedView(context),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildPermissionDeniedView(BuildContext context) {
+    final instructions = Theme.of(context).platform == TargetPlatform.iOS
+        ? 'Vào Cài đặt → Quyền riêng tư & Bảo mật → Camera, '
+            'rồi bật quyền cho OCOP-Trust.'
+        : 'Vào Cài đặt → Ứng dụng → OCOP-Trust → Quyền → Camera, '
+            'rồi chọn Cho phép khi dùng ứng dụng.';
+    final busy = _isRetryingCamera || _isAnalyzingGallery || _isNavigating;
+
+    return ColoredBox(
+      color: AppColors.surfaceCanvas,
+      child: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.verified_user_rounded,
-                        size: 16,
-                        color: AppColors.brandPrimaryLight,
-                      ),
-                      SizedBox(width: 6),
-                      Flexible(
-                        child: Text(
-                          'Hỗ trợ cả Tem QR Sản phẩm & Tem QR Lô sản xuất dán hộp',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ],
+                  const Icon(
+                    Icons.no_photography_outlined,
+                    color: AppColors.brandPrimary,
+                    size: 40,
+                  ),
+                  const SizedBox(height: 16),
+                  Semantics(
+                    header: true,
+                    liveRegion: true,
+                    child: Text(
+                      'Chưa cấp quyền truy cập camera',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
                   ),
                   const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: Colors.white,
-                            side: BorderSide(
-                              color: Colors.white.withValues(alpha: 0.32),
-                            ),
-                            minimumSize: const Size(0, 42),
-                            padding: const EdgeInsets.symmetric(horizontal: 10),
-                          ),
-                          onPressed:
-                              _isAnalyzingGallery ? null : _scanFromGallery,
-                          icon: _isAnalyzingGallery
-                              ? const SizedBox(
-                                  width: 16,
-                                  height: 16,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: Colors.white,
-                                  ),
-                                )
-                              : const Icon(
-                                  Icons.photo_library_outlined,
-                                  size: 18,
-                                ),
-                          label: Text(
-                            _isAnalyzingGallery
-                                ? 'Đang quét...'
-                                : 'Chọn ảnh QR',
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: Colors.white,
-                            side: BorderSide(
-                              color: Colors.white.withValues(alpha: 0.32),
-                            ),
-                            minimumSize: const Size(0, 42),
-                            padding: const EdgeInsets.symmetric(horizontal: 10),
-                          ),
-                          onPressed: _openManualLookupDialog,
-                          icon: const Icon(Icons.edit_note_rounded, size: 18),
-                          label: const Text('Nhập SHA-256'),
-                        ),
-                      ),
-                    ],
+                  Text(
+                    '$instructions Sau đó quay lại và chọn Kiểm tra lại quyền.',
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 20),
+                  FilledButton.icon(
+                    onPressed: busy ? null : _scanFromGallery,
+                    icon: const Icon(Icons.photo_library_outlined),
+                    label: Text(
+                      _isAnalyzingGallery ? 'Đang quét ảnh…' : 'Chọn ảnh QR',
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    onPressed: busy ? null : _openManualLookupDialog,
+                    icon: const Icon(Icons.keyboard_alt_outlined),
+                    label: const Text('Nhập mã thủ công'),
+                  ),
+                  TextButton(
+                    onPressed: busy ? null : _retryCamera,
+                    child: Text(
+                      _isRetryingCamera
+                          ? 'Đang kiểm tra quyền…'
+                          : 'Kiểm tra lại quyền',
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: busy ? null : _openHistorySheet,
+                    child: const Text('Lịch sử quét'),
                   ),
                 ],
               ),
             ),
           ),
-        ],
+        ),
       ),
+    );
+  }
+
+  Widget _buildScannerSurface(double topPadding, int historyCount) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        MobileScanner(
+          controller: _scannerController,
+          onDetect: _handleBarcodeDetect,
+        ),
+        const _ScannerOverlay(),
+        Positioned(
+          top: topPadding + 10,
+          left: 16,
+          right: 16,
+          child: Row(
+            children: [
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Quét QR nguồn gốc',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.3,
+                      ),
+                    ),
+                    SizedBox(height: 2),
+                    Text(
+                      'Xác thực sản phẩm & lô sản xuất OCOP chuẩn Blockchain v2',
+                      style: TextStyle(
+                        color: Colors.white70,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              _OverlayIconButton(
+                icon: _torchEnabled
+                    ? Icons.flash_on_rounded
+                    : Icons.flash_off_rounded,
+                active: _torchEnabled,
+                tooltip: 'Bật/tắt đèn flash',
+                onTap: () async {
+                  await _scannerController.toggleTorch();
+                  if (mounted) {
+                    setState(() => _torchEnabled = !_torchEnabled);
+                  }
+                },
+              ),
+              const SizedBox(width: 8),
+              _OverlayIconButton(
+                icon: Icons.history_rounded,
+                tooltip: 'Lịch sử quét ($historyCount)',
+                badgeCount: historyCount,
+                onTap: _openHistorySheet,
+              ),
+              const SizedBox(width: 8),
+              _OverlayIconButton(
+                icon: Icons.keyboard_alt_outlined,
+                tooltip: 'Nhập mã thủ công',
+                onTap: _openManualLookupDialog,
+              ),
+            ],
+          ),
+        ),
+        Positioned(
+          left: 20,
+          right: 20,
+          bottom: 24,
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+            decoration: BoxDecoration(
+              color: const Color(0xFF0F172A).withValues(alpha: 0.84),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.14),
+              ),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.verified_user_rounded,
+                      size: 16,
+                      color: AppColors.brandPrimaryLight,
+                    ),
+                    SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        'Hỗ trợ cả Tem QR Sản phẩm & Tem QR Lô sản xuất dán hộp',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.white,
+                          side: BorderSide(
+                            color: Colors.white.withValues(alpha: 0.32),
+                          ),
+                          minimumSize: const Size(0, 42),
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                        ),
+                        onPressed:
+                            _isAnalyzingGallery ? null : _scanFromGallery,
+                        icon: _isAnalyzingGallery
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Icon(
+                                Icons.photo_library_outlined,
+                                size: 18,
+                              ),
+                        label: Text(
+                          _isAnalyzingGallery ? 'Đang quét...' : 'Chọn ảnh QR',
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.white,
+                          side: BorderSide(
+                            color: Colors.white.withValues(alpha: 0.32),
+                          ),
+                          minimumSize: const Size(0, 42),
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                        ),
+                        onPressed: _openManualLookupDialog,
+                        icon: const Icon(Icons.edit_note_rounded, size: 18),
+                        label: const Text('Nhập SHA-256'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

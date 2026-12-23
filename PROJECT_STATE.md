@@ -66,6 +66,7 @@
 
 - **Quên mật khẩu OTP 6 số (`ForgotPasswordScreen`, `/forgot-password`):** Luồng 2 bước gửi OTP (`POST /auth/forgot-password`, đếm ngược 60s gửi lại mã) và đặt lại mật khẩu mới (`POST /auth/reset-password`), gắn link **"Quên mật khẩu?"** trực tiếp trên `LoginScreen`.
 - **Bảo mật & Đổi mật khẩu (`ChangePasswordScreen`, `/security/password`):** Đấu nối `PATCH /auth/change-password` từ `AccountScreen`, tự động xóa token cục bộ và đưa về màn hình đăng nhập sau khi Backend thu hồi toàn bộ phiên cũ.
+- **Tự điền và nhãn mật khẩu:** Đăng nhập, Đăng ký, Quên mật khẩu và Đổi mật khẩu cung cấp gợi ý tự điền theo từng trường, gồm mã OTP ở bước đặt lại mật khẩu. Các nút **Hiện/Ẩn mật khẩu** có nhãn tiếng Việt theo trạng thái và phân biệt mật khẩu hiện tại, mật khẩu mới và mật khẩu xác nhận. Ứng dụng chỉ đề nghị hệ điều hành lưu tự điền sau khi thao tác thành công.
 - **Chọn món thanh toán trong Giỏ hàng (`CartScreen` + `CheckoutScreen`):** Bổ sung checkbox chọn từng sản phẩm, từng gian hàng và **"Tất cả"**, tính tạm tính theo tập món đã chọn và truyền `cartItemIds` sang `POST /orders/preview-shipping` & `POST /orders/checkout`.
 - **Luồng "Mua ngay" (`ProductDetailScreen`):** Bổ sung nút **"Mua ngay"** song song với **"Thêm giỏ"**; tự động thêm biến thể đã chọn vào giỏ và điều hướng thẳng `/checkout` với đúng `cartItemIds` của món vừa chọn mà không ảnh hưởng các món khác trong giỏ.
 
@@ -77,6 +78,7 @@
   - Kệ gợi ý dùng lại `ProductRecommendationShelf` trên `HomeScreen` (*Gợi ý dành riêng cho bạn*) và `ProductDetailScreen` (*Thường được mua cùng nhau*, *Sản phẩm OCOP tương tự*) kèm badge minh bạch chiến lược `pgvector`/co-purchase.
   - Bổ sung BottomSheet lịch sử phiên chat trên `AssistantScreen` (`GET /chatbot/sessions`, `GET /chatbot/sessions/:id/messages`, `DELETE /chatbot/sessions/:id`).
   - Tạo trung tâm đánh giá `MyReviewsScreen` (`/reviews`) gồm 2 tab **Chờ đánh giá** & **Đã đánh giá**, hỗ trợ tạo đánh giá kèm ảnh Presigned URL và chỉnh sửa đánh giá trong hạn 30 ngày (`PATCH /reviews/:id`).
+  - **Trình đọc màn hình:** Bộ chọn quy cách đọc tên, tồn kho và trạng thái chọn. Quy cách hết hàng không có thao tác chọn. Bộ chọn sao dùng chung ở các biểu mẫu tạo và sửa đánh giá đọc nhãn **1 sao** đến **5 sao**, với đúng một mức được đánh dấu là đang chọn.
 - **Đợt 8 — Nhắn tin trực tiếp Buyer ↔ Seller (`/chats`, `/chats/:id`):**
   - Đấu nối trọn bộ 6 API `/conversations/*` với REST polling `?after=<ISO>` mỗi 5 giây, đếm tin chưa đọc, tải ảnh `MediaPurpose.CHAT`, gửi & nhấn mở thẻ ngữ cảnh Sản phẩm / Đơn hàng ngay trong bong bóng chat.
   - Gắn nút **"Nhắn tin"** từ `ProductDetailScreen`, `ShopStorefrontScreen`, `OrderDetailScreen` và hộp thư có badge chưa đọc tại `AccountScreen`.
@@ -87,6 +89,7 @@
 ## 7. Tinh chỉnh giao diện mua sắm trên thiết bị Android
 
 - **Trang chủ:** Thu gọn banner và dùng ảnh từ sản phẩm nổi bật. Đưa một hàng sản phẩm lên ngay sau banner, giữ bộ lọc sao khi mở danh mục và đưa bản đồ xuống dưới phần khám phá. Bỏ các thẻ ưu đãi cố định. Các voucher thực tế tiếp tục được chọn trong luồng thanh toán.
+- **Tương phản và vùng chạm ở Trang chủ, Giỏ hàng:** Nhãn **Đặt trước** ở Trang chủ và chữ trên nút **Mua** khi chưa chọn món dùng màu chữ hiện có với độ tương phản cao hơn. Nút Trợ lý AI, Thông báo, bộ lọc sao, các ô chọn trong giỏ và nút tăng, giảm, xóa sản phẩm có vùng chạm tối thiểu 48 điểm ảnh logic. Cụm thao tác trong giỏ có thể xuống dòng trên màn hình hẹp.
 - **Danh mục và thẻ sản phẩm:** Mở bàn phím khi vào từ ô tìm kiếm Trang chủ. Dùng nhãn tìm kiếm ngắn, hiển thị trọn giá bán và cho giá gốc xuống dòng khi cần. Dùng chung kích thước thẻ theo cỡ chữ, giảm bóng và mở rộng vùng chạm thêm nhanh.
 - **Thanh điều hướng và chi tiết:** Hiển thị nhãn cho cả năm mục, đặt Quét QR ở giữa và giảm viền, bóng trang trí. Đưa cụm tên, giá và quy cách lên ngay dưới ảnh, đặt dải cam kết bên dưới và làm rõ số lượng còn hàng.
 - **Chi tiết sản phẩm:** Đặt bộ ảnh trong khung bo góc cùng lề ngang với các thẻ thông tin. Giữ thanh quay lại, yêu thích và giỏ hàng khi cuộn. Hiển thị tối đa bốn dòng cho mô tả và câu chuyện nguồn gốc, kèm nút **Đọc thêm / Thu gọn** khi nội dung vượt giới hạn.
@@ -99,6 +102,7 @@
 - **Đăng ký gian hàng OCOP (`/seller/onboarding`):** Đấu nối `GET /seller/status`, `POST /seller/register`, `PUT /seller/application`, bổ sung `ApiClient.put` & `MediaPurpose.businessLicense` để tải ảnh giấy phép kinh doanh qua Presigned URL, chọn địa chỉ kho 2 cấp (`provincesProvider` / `wardsByProvinceProvider`), hiển thị trạng thái duyệt (`pending_review`, `approved`, `rejected`, `suspended`) và tự động điền lại dữ liệu khi bị từ chối để nộp lại.
 - **Kho ưu đãi & Voucher OCOP (`/vouchers`):** Màn hình độc lập tải `GET /vouchers/available`, lọc theo nhóm (`Tất cả`, `Freeship`, `Voucher Sàn`, `Voucher Shop`), sao chép mã nhanh và chuyển thẳng sang giỏ hàng.
 - **Quét QR từ ảnh thư viện & Lịch sử quét (`QrScannerScreen` + `ScanHistoryStorage`):** Chọn ảnh QR từ thư viện ảnh phân tích bằng `MobileScannerController.analyzeImage`, lưu tối đa 20 lượt quét gần nhất cục bộ trên thiết bị và tự động đồng bộ tên sản phẩm/mã lô sau khi xác thực.
+- **Khi quyền camera bị từ chối:** Màn Quét QR hiển thị hướng dẫn cấp lại quyền bằng tiếng Việt theo Android hoặc iOS. Người dùng có thể chọn ảnh QR, nhập mã thủ công, xem lịch sử hoặc kiểm tra lại quyền ngay trên màn hình này.
 - **Chia sẻ chứng thư & liên kết (`ShareHelper`):** BottomSheet chia sẻ liên kết công khai (sao chép link, sao chép tin nhắn đầy đủ, mở trình duyệt) gắn trực tiếp trên màn hình kết quả truy xuất sản phẩm & lô sản xuất.
 
 ---
@@ -112,11 +116,15 @@
 
 ## 10. Hoàn thiện trạng thái PayOS và theo dõi trả hàng, hoàn tiền
 
+- **Báo giá vận chuyển tại Thanh toán:** Đổi địa chỉ sẽ xóa phí và lựa chọn vận chuyển cũ. Màn hình bỏ qua phản hồi của yêu cầu đã bị thay thế và chỉ mở nút đặt hàng khi có báo giá hợp lệ cho địa chỉ hiện tại, đủ các nhóm giao hàng. Khi báo giá lỗi hoặc thiếu nhóm giao hàng, người mua có thể chọn **Thử lại**.
 - **Mục tiêu nghiệp vụ:** Giúp người mua biết khi nào có thể tiếp tục thanh toán và theo dõi các yêu cầu hậu mãi từ Tài khoản.
 - **Database/Entity:** Dùng dữ liệu đơn hàng và yêu cầu trả hàng hiện có.
 - **API (người mua):** `GET /orders/:id` cho trạng thái PayOS. `GET /me/return-requests` cho danh sách phân trang và `GET /me/return-requests/:id` cho chi tiết.
 - **PayOS:** Kiểm tra trạng thái các đơn trong phiên ngay khi mở màn hình và khi ứng dụng trở về tiền cảnh. Dừng truy vấn định kỳ khi đã thanh toán, hết hạn, bị hủy, thất bại hoặc chuyển sang xử lý hoàn tiền.
 - **Tài khoản:** Mục **Trả hàng và hoàn tiền** mở `/return-requests`, từ đó người mua xem hồ sơ tại `/return-requests/:id` và mở đơn tương ứng để thao tác.
+- **Phân trang Đơn mua, Thông báo và Danh sách hội thoại:** Nút **Tải thêm** nối trang kế tiếp theo bộ lọc hiện tại và ẩn khi hết kết quả. Nếu trang sau lỗi, danh sách giữ dữ liệu đã tải và cho phép **Thử lại** đúng trang đó. Làm mới bắt đầu lại từ trang đầu. Thông tin phân trang dùng các trường do Backend trả về.
+- **Thử lại khi tải một phần màn hình:** Danh mục giữ sản phẩm đã tải và cho thử lại đúng trang kế tiếp bị lỗi. Chi tiết đơn mua chỉ tải lại hành trình vận đơn của đơn đang xem. Bảng đặc sản trên Bản đồ OCOP chỉ tải lại danh sách của tỉnh và hạng sao đã chọn.
+- **Tương phản chữ phụ ở Đơn mua, Thông báo và Kho voucher:** Mã và ngày tạo đơn, thời điểm thông báo, lượt voucher còn lại và hạn dùng sử dụng màu chữ phụ hiện có của Design System. Các nhãn đạt tỷ lệ tương phản tối thiểu 4,5:1 trên nền thẻ, kể cả thông báo chưa đọc và cảnh báo thu hồi.
 
 ## 11. Hoàn thiện liên kết mua hàng, hậu mãi và tem QR trên Android
 
@@ -180,3 +188,16 @@
   - **Sản phẩm:** Bộ lọc pill cuộn ngang, nút chuyển chế độ Danh sách / Lưới, banner cảnh báo sản phẩm cần chú ý, thẻ sản phẩm có ảnh bo góc kèm huy hiệu sao OCOP, giá đỏ nổi bật, trạng thái tồn kho và nút hành động nhanh, kèm FAB nổi `+ Thêm sản phẩm`.
   - **Đơn hàng:** Bộ lọc trạng thái pill, thẻ đơn phân màu ngữ nghĩa theo trạng thái và màn hình trống tối giản với biểu tượng tròn viền vàng.
   - **Gian hàng:** Ảnh bìa hero toàn màn hình có lớp phủ gradient tối, avatar tròn chồng viền trắng có nút máy ảnh, nhãn `ĐANG HOẠT ĐỘNG`, dải KPI 3 cột và nhóm menu `Thông tin & quản lý` trong một thẻ trắng duy nhất chia dòng mảnh.
+
+## Phân trang gian hàng, mục đã lưu và lịch sử chat
+
+- **Hai nút P2 còn lại:** Nút xóa ảnh chờ gửi trong phòng chat có nhãn “Xóa ảnh đính kèm” và vùng chạm 48×48, giữ biểu tượng hiện có. Nút quay lại trên chứng thư nguồn gốc sản phẩm có nhãn “Quay lại”. Kiểm thử riêng trong `test/remaining_p2_controls_test.dart` xác nhận chạm mép vùng nút xóa ảnh và quay lại màn gọi.
+
+- **Rà soát UI bổ sung:** Sửa tiêu đề Trợ lý AI tràn ở màn hình hẹp bằng bố cục co giãn, giới hạn dòng và chiều cao thanh tiêu đề theo cỡ chữ. Thêm nhãn đóng lịch sử tư vấn. Ngày hội thoại, thời gian tin nhắn nhận, ngày tham gia gian hàng và thông tin lịch sử QR dùng màu `textSecondary` hiện có để tăng tương phản. Kiểm thử màn hình rộng 320 điểm ảnh với chữ 150%, thao tác tạo cuộc trò chuyện mới và độ tương phản thời gian tin nhắn nhận tối thiểu 4,5:1.
+
+- **Nhãn thao tác bổ sung:** Phòng nhắn tin có nhãn tiếng Việt cho nút gửi tin và bỏ nội dung đính kèm; nút bỏ đính kèm giữ vùng chạm tiêu chuẩn. Gian hàng công khai có nhãn cho nút xóa từ khóa. Kiểm thử xác nhận bỏ nội dung đính kèm và xóa từ khóa vẫn giữ bộ lọc sao.
+
+- **Gian hàng công khai:** Tải thêm sản phẩm theo trang, giữ nguyên từ khóa tìm kiếm và bộ lọc sao OCOP khi tải hoặc thử lại; gộp trang theo ID để loại mục trùng.
+- **Yêu thích và Theo dõi:** Tải thêm sản phẩm đã yêu thích và gian hàng đã theo dõi bằng metadata phân trang, đồng thời giữ các thao tác gỡ mục áp dụng cho mọi trang đã tải.
+- **Phòng nhắn tin:** Tải các tin nhắn cũ hơn, thử lại đúng trang khi lỗi, loại tin trùng và giữ vị trí đang đọc bằng điểm neo danh sách. Poll tin mới không kéo người dùng khỏi lịch sử.
+- **Kiểm thử:** `test/shop_chat_history_pagination_test.dart` bao phủ bộ lọc và thử lại sản phẩm, tải/gỡ mục đã lưu ở trang sau, và giữ vị trí đọc khi tải lịch sử chat.

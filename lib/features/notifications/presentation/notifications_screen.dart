@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../shared/widgets/load_more_footer.dart';
 import '../../../shared/widgets/shimmer_skeleton.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../../shared/widgets/surface_card.dart';
@@ -69,7 +70,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final listAsync = ref.watch(notificationsListProvider(_unreadOnly));
+    final listProvider = notificationsListProvider(_unreadOnly);
+    final listAsync = ref.watch(listProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -105,6 +107,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           const Divider(height: 1),
           Expanded(
             child: listAsync.when(
+              skipLoadingOnRefresh: false,
               loading: () => const CardListSkeleton(itemCount: 4),
               error: (error, _) => ErrorStateView(
                 message: error is ApiException
@@ -112,7 +115,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                     : 'Không thể tải danh sách thông báo.',
                 onRetry: _refresh,
               ),
-              data: (items) {
+              data: (page) {
+                final items = page.items;
                 if (items.isEmpty) {
                   return EmptyStateView(
                     icon: Icons.notifications_none_rounded,
@@ -128,10 +132,19 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                   color: AppColors.brandPrimary,
                   onRefresh: () async => _refresh(),
                   child: ListView.separated(
+                    key: ValueKey(_unreadOnly),
+                    physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-                    itemCount: items.length,
+                    itemCount: items.length + (page.hasNextPage ? 1 : 0),
                     separatorBuilder: (_, __) => const SizedBox(height: 10),
                     itemBuilder: (context, index) {
+                      if (index == items.length) {
+                        return LoadMoreFooter(
+                          isLoading: page.isLoadingMore,
+                          hasError: page.loadMoreFailed,
+                          onLoadMore: ref.read(listProvider.notifier).loadMore,
+                        );
+                      }
                       final item = items[index];
                       final isRecall = item.isBatchRecallAlert;
 
@@ -247,7 +260,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                                         ),
                                         style: const TextStyle(
                                           fontSize: 11.5,
-                                          color: AppColors.textMuted,
+                                          color: AppColors.textSecondary,
                                         ),
                                       ),
                                     ],

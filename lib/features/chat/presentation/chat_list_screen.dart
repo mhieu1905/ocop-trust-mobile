@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../shared/widgets/load_more_footer.dart';
 import '../../../shared/widgets/shimmer_skeleton.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../../shared/widgets/surface_card.dart';
@@ -44,6 +45,7 @@ class ChatListScreen extends ConsumerWidget {
           ref.invalidate(unreadChatCountProvider);
         },
         child: conversationsAsync.when(
+          skipLoadingOnRefresh: false,
           loading: () => const CardListSkeleton(itemCount: 4),
           error: (error, _) => ErrorStateView(
             message: error is ApiException
@@ -51,7 +53,8 @@ class ChatListScreen extends ConsumerWidget {
                 : 'Không thể tải danh sách hội thoại.',
             onRetry: () => ref.invalidate(chatConversationsProvider),
           ),
-          data: (conversations) {
+          data: (page) {
+            final conversations = page.items;
             if (conversations.isEmpty) {
               return EmptyStateView(
                 icon: Icons.forum_outlined,
@@ -64,10 +67,19 @@ class ChatListScreen extends ConsumerWidget {
             }
 
             return ListView.separated(
+              physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(16),
-              itemCount: conversations.length,
+              itemCount: conversations.length + (page.hasNextPage ? 1 : 0),
               separatorBuilder: (_, __) => const SizedBox(height: 10),
               itemBuilder: (context, index) {
+                if (index == conversations.length) {
+                  return LoadMoreFooter(
+                    isLoading: page.isLoadingMore,
+                    hasError: page.loadMoreFailed,
+                    onLoadMore:
+                        ref.read(chatConversationsProvider.notifier).loadMore,
+                  );
+                }
                 final conv = conversations[index];
                 final time = conv.lastMessageAt ?? conv.createdAt;
                 return SurfaceCard(
@@ -125,7 +137,7 @@ class ChatListScreen extends ConsumerWidget {
                                     AppFormatters.formatDate(time),
                                     style: const TextStyle(
                                       fontSize: 11.5,
-                                      color: AppColors.textMuted,
+                                      color: AppColors.textSecondary,
                                     ),
                                   ),
                                 ],

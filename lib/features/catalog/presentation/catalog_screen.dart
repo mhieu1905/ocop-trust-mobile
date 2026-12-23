@@ -6,6 +6,7 @@ import '../../../app/theme/app_colors.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../shared/widgets/shimmer_skeleton.dart';
 import '../../../shared/widgets/state_views.dart';
+import '../../../shared/widgets/load_more_footer.dart';
 import '../data/catalog_models.dart';
 import 'catalog_providers.dart';
 import 'widgets/product_card.dart';
@@ -170,6 +171,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
     final filter = ref.watch(catalogFilterProvider);
     final categoriesAsync = ref.watch(categoriesProvider);
     final productsAsync = ref.watch(catalogProductsProvider);
+    final productsController = ref.read(catalogProductsProvider.notifier);
 
     return Scaffold(
       appBar: AppBar(
@@ -436,7 +438,20 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                           ),
                         ),
                       ),
-                      if (paginated.pagination.hasNextPage)
+                      if (productsController.hasLoadMoreError)
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: const EdgeInsets.only(bottom: 24),
+                            child: LoadMoreFooter(
+                              isLoading: false,
+                              hasError: true,
+                              onLoadMore: () => productsController.loadMore(
+                                retry: true,
+                              ),
+                            ),
+                          ),
+                        )
+                      else if (productsController.isLoadingMore)
                         const SliverToBoxAdapter(
                           child: Padding(
                             padding: EdgeInsets.only(bottom: 24),

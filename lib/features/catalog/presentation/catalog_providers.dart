@@ -44,45 +44,78 @@ final catalogSearchFocusProvider = StateProvider<bool>((ref) => false);
 /// Manages paginated product listing with filter updates and load-more support.
 class CatalogProductsController extends AsyncNotifier<PaginatedProducts> {
   bool _isLoadingMore = false;
+  bool _hasLoadMoreError = false;
+  int _requestGeneration = 0;
 
   bool get isLoadingMore => _isLoadingMore;
+  bool get hasLoadMoreError => _hasLoadMoreError;
 
   @override
   Future<PaginatedProducts> build() async {
+    _requestGeneration++;
+    ref.onDispose(() => _requestGeneration++);
     final filter = ref.watch(catalogFilterProvider);
+    _isLoadingMore = false;
+    _hasLoadMoreError = false;
     return ref.watch(catalogApiProvider).getProducts(filter.copyWith(page: 1));
   }
 
   Future<void> refresh() async {
+    final generation = ++_requestGeneration;
+    _isLoadingMore = false;
+    _hasLoadMoreError = false;
     final filter = ref.read(catalogFilterProvider);
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(
+    final result = await AsyncValue.guard(
       () => ref.read(catalogApiProvider).getProducts(filter.copyWith(page: 1)),
     );
+    if (generation != _requestGeneration) {
+      return;
+    }
+    if (filter == ref.read(catalogFilterProvider)) {
+      state = result;
+    }
   }
 
-  Future<void> loadMore() async {
-    final current = state.valueOrNull;
-    if (current == null || _isLoadingMore || !current.pagination.hasNextPage) {
+  Future<void> loadMore({bool retry = false}) async {
+    final current = state.asData?.value;
+    if (current == null ||
+        state.isLoading ||
+        _isLoadingMore ||
+        (_hasLoadMoreError && !retry) ||
+        !current.pagination.hasNextPage) {
       return;
     }
 
+    final generation = _requestGeneration;
+    final filter = ref.read(catalogFilterProvider);
     _isLoadingMore = true;
+    _hasLoadMoreError = false;
+    state = AsyncValue.data(current);
     try {
-      final filter = ref.read(catalogFilterProvider);
       final nextPage = current.pagination.currentPage + 1;
       final next = await ref
           .read(catalogApiProvider)
           .getProducts(filter.copyWith(page: nextPage));
 
+      if (generation != _requestGeneration ||
+          filter != ref.read(catalogFilterProvider)) {
+        return;
+      }
+      _isLoadingMore = false;
       state = AsyncValue.data(
         PaginatedProducts(
           items: <ProductModel>[...current.items, ...next.items],
           pagination: next.pagination,
         ),
       );
-    } finally {
-      _isLoadingMore = false;
+    } catch (_) {
+      if (generation == _requestGeneration &&
+          filter == ref.read(catalogFilterProvider)) {
+        _isLoadingMore = false;
+        _hasLoadMoreError = true;
+        state = AsyncValue.data(current);
+      }
     }
   }
 }

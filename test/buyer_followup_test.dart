@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ocop_trust_mobile/core/network/api_client.dart';
+import 'package:ocop_trust_mobile/core/network/paginated_list_controller.dart';
 import 'package:ocop_trust_mobile/features/checkout/data/checkout_api.dart';
 import 'package:ocop_trust_mobile/features/checkout/data/checkout_models.dart';
 import 'package:ocop_trust_mobile/features/checkout/presentation/payos_payment_screen.dart';
@@ -51,10 +52,15 @@ void main() {
       ProviderScope(
         overrides: [
           checkoutApiProvider.overrideWithValue(api),
-          myOrdersProvider.overrideWith((ref, status) async {
-            reads++;
-            return <OrderModel>[];
-          }),
+          myOrdersProvider.overrideWith(
+            () => PaginatedListController<OrderModel, String?>(
+              (_, __) => (_) async {
+                reads++;
+                return (items: <OrderModel>[], hasNextPage: false);
+              },
+              (order) => order.id,
+            ),
+          ),
         ],
         child: Consumer(
           builder: (context, ref, child) {

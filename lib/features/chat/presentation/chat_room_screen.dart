@@ -33,11 +33,17 @@ class ChatRoomScreen extends ConsumerStatefulWidget {
 class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
   final _inputController = TextEditingController();
   final _scrollController = ScrollController();
+  final _historyCenterKey = UniqueKey();
   final _picker = ImagePicker();
 
   final List<ChatMessageModel> _messages = <ChatMessageModel>[];
+  final List<ChatMessageModel> _olderMessages = <ChatMessageModel>[];
   Timer? _pollTimer;
   bool _isLoading = true;
+  bool _isLoadingOlder = false;
+  bool _hasOlderMessages = false;
+  int _historyPage = 1;
+  String? _historyError;
   String? _loadError;
   bool _isSending = false;
   bool _isUploadingImage = false;
@@ -90,18 +96,26 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
     });
     try {
       final api = ref.read(chatApiProvider);
-      final items = await api.getMessages(widget.conversationId, limit: 60);
+      final result = await api.getMessages(
+        widget.conversationId,
+        page: 1,
+        limit: 60,
+      );
       await api.markAsRead(widget.conversationId);
       ref.invalidate(unreadChatCountProvider);
       if (!mounted) {
         return;
       }
-      final sorted = List<ChatMessageModel>.from(items)
+      final sorted = List<ChatMessageModel>.from(result.items)
         ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
       setState(() {
         _messages
           ..clear()
           ..addAll(sorted);
+        _olderMessages.clear();
+        _historyPage = 1;
+        _hasOlderMessages = result.hasNextPage;
+        _historyError = null;
         _isLoading = false;
       });
       _scrollToBottom();
@@ -131,17 +145,24 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
           ? _messages.last.createdAt.toUtc().toIso8601String()
           : null;
       final api = ref.read(chatApiProvider);
-      final newer = await api.getMessages(
+      final result = await api.getMessages(
         widget.conversationId,
         after: afterIso,
         limit: 50,
       );
-      if (!mounted || newer.isEmpty) {
+      final wasAtLatest = !_scrollController.hasClients ||
+          _scrollController.position.maxScrollExtent -
+                  _scrollController.position.pixels <=
+              48;
+      if (!mounted || result.items.isEmpty) {
         return;
       }
-      final existingIds = _messages.map((m) => m.id).toSet();
+      final seen = <String>{
+        ..._messages.map((message) => message.id),
+        ..._olderMessages.map((message) => message.id),
+      };
       final additions =
-          newer.where((m) => !existingIds.contains(m.id)).toList();
+          result.items.where((message) => seen.add(message.id)).toList();
       if (additions.isEmpty) {
         return;
       }
@@ -151,9 +172,56 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
       });
       await api.markAsRead(widget.conversationId);
       ref.invalidate(unreadChatCountProvider);
-      _scrollToBottom();
+      if (wasAtLatest) _scrollToBottom();
     } catch (_) {
       // Silent retry on next polling interval.
+    }
+  }
+
+  Future<void> _loadOlderMessages() async {
+    if (_isLoadingOlder || !_hasOlderMessages || _isLoading) return;
+    setState(() {
+      _isLoadingOlder = true;
+      _historyError = null;
+    });
+    try {
+      final nextPage = _historyPage + 1;
+      final result = await ref.read(chatApiProvider).getMessages(
+            widget.conversationId,
+            page: nextPage,
+            limit: 60,
+          );
+      if (!mounted) return;
+      final seen = <String>{
+        ..._messages.map((message) => message.id),
+        ..._olderMessages.map((message) => message.id),
+      };
+      final older = result.items
+          .where((message) => seen.add(message.id))
+          .toList()
+        ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+      setState(() {
+        _olderMessages.addAll(older);
+        _historyPage = nextPage;
+        _hasOlderMessages = result.hasNextPage;
+        _isLoadingOlder = false;
+      });
+    } on ApiException catch (error) {
+      if (mounted) {
+        setState(() {
+          _historyError = error.message.isNotEmpty
+              ? error.message
+              : 'Không thể tải tin nhắn cũ. Vui lòng thử lại.';
+          _isLoadingOlder = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _historyError = 'Không thể tải tin nhắn cũ.';
+          _isLoadingOlder = false;
+        });
+      }
     }
   }
 
@@ -170,10 +238,11 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
     }
     setState(() => _isUploadingImage = true);
     try {
-      final media = await ref.read(mediaUploadServiceProvider).uploadPickedImage(
-            file: picked,
-            purpose: MediaPurpose.chat,
-          );
+      final media =
+          await ref.read(mediaUploadServiceProvider).uploadPickedImage(
+                file: picked,
+                purpose: MediaPurpose.chat,
+              );
       if (mounted) {
         setState(() {
           _pendingImages.add(media);
@@ -307,18 +376,40 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
                             subtitle:
                                 'Gửi tin nhắn cho gian hàng để hỏi về mùa vụ, quy cách đóng gói hoặc đơn hàng của bạn.',
                           )
-                        : ListView.builder(
-                            controller: _scrollController,
-                            padding: const EdgeInsets.fromLTRB(14, 14, 14, 16),
-                            itemCount: _messages.length,
-                            itemBuilder: (context, index) {
-                              final msg = _messages[index];
-                              final isMine = msg.senderId == currentUserId;
-                              return _ChatBubble(
-                                message: msg,
-                                isMine: isMine,
-                              );
-                            },
+                        : Column(
+                            children: [
+                              if (_hasOlderMessages ||
+                                  _isLoadingOlder ||
+                                  _historyError != null)
+                                Padding(
+                                  padding:
+                                      const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                                  child: _isLoadingOlder
+                                      ? const Padding(
+                                          padding: EdgeInsets.all(10),
+                                          child: SizedBox(
+                                            width: 20,
+                                            height: 20,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                            ),
+                                          ),
+                                        )
+                                      : TextButton(
+                                          onPressed: _loadOlderMessages,
+                                          child: Text(
+                                            _historyError == null
+                                                ? 'Tải tin nhắn cũ'
+                                                : 'Thử lại tải tin nhắn cũ',
+                                          ),
+                                        ),
+                                )
+                              else
+                                const SizedBox(height: 56),
+                              Expanded(
+                                child: _buildMessageScroll(currentUserId),
+                              ),
+                            ],
                           ),
           ),
           if (_pendingContextProductId != null ||
@@ -352,7 +443,10 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
                     ),
                   ),
                   IconButton(
-                    visualDensity: VisualDensity.compact,
+                    tooltip: 'Bỏ nội dung đính kèm',
+                    constraints:
+                        const BoxConstraints(minWidth: 48, minHeight: 48),
+                    visualDensity: VisualDensity.standard,
                     onPressed: () => setState(() {
                       _pendingContextProductId = null;
                       _pendingContextProductName = null;
@@ -389,21 +483,9 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
                       Positioned(
                         top: 2,
                         right: 2,
-                        child: InkWell(
-                          onTap: () =>
+                        child: ChatImageRemoveButton(
+                          onPressed: () =>
                               setState(() => _pendingImages.removeAt(index)),
-                          child: Container(
-                            padding: const EdgeInsets.all(2),
-                            decoration: const BoxDecoration(
-                              color: Colors.black54,
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(
-                              Icons.close_rounded,
-                              size: 13,
-                              color: Colors.white,
-                            ),
-                          ),
                         ),
                       ),
                     ],
@@ -462,6 +544,8 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
                     CircleAvatar(
                       backgroundColor: AppColors.brandPrimary,
                       child: IconButton(
+                        tooltip:
+                            _isSending ? 'Đang gửi tin nhắn' : 'Gửi tin nhắn',
                         onPressed: _isSending ? null : _send,
                         icon: _isSending
                             ? const SizedBox(
@@ -488,10 +572,44 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
       ),
     );
   }
+
+  Widget _buildMessageScroll(String currentUserId) {
+    final olderInDisplayOrder = _olderMessages.reversed.toList();
+    return CustomScrollView(
+      controller: _scrollController,
+      center: _historyCenterKey,
+      slivers: [
+        SliverList(
+          delegate: SliverChildBuilderDelegate(
+            (context, index) {
+              final message = olderInDisplayOrder[index];
+              return _buildBubble(message, currentUserId);
+            },
+            childCount: olderInDisplayOrder.length,
+          ),
+        ),
+        SliverList(
+          key: _historyCenterKey,
+          delegate: SliverChildBuilderDelegate(
+            (context, index) => _buildBubble(_messages[index], currentUserId),
+            childCount: _messages.length,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildBubble(ChatMessageModel message, String currentUserId) {
+    return _ChatBubble(
+      key: ValueKey(message.id),
+      message: message,
+      isMine: message.senderId == currentUserId,
+    );
+  }
 }
 
 class _ChatBubble extends StatelessWidget {
-  const _ChatBubble({required this.message, required this.isMine});
+  const _ChatBubble({super.key, required this.message, required this.isMine});
 
   final ChatMessageModel message;
   final bool isMine;
@@ -634,7 +752,7 @@ class _ChatBubble extends StatelessWidget {
                 fontSize: 10.5,
                 color: isMine
                     ? Colors.white.withValues(alpha: 0.72)
-                    : AppColors.textMuted,
+                    : AppColors.textSecondary,
               ),
             ),
           ],
@@ -642,4 +760,27 @@ class _ChatBubble extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Removes a pending image with an accessible touch target.
+class ChatImageRemoveButton extends StatelessWidget {
+  const ChatImageRemoveButton({super.key, required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+        tooltip: 'Xóa ảnh đính kèm',
+        onPressed: onPressed,
+        constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+        visualDensity: VisualDensity.standard,
+        padding: EdgeInsets.zero,
+        alignment: Alignment.topRight,
+        icon: Container(
+          padding: const EdgeInsets.all(2),
+          decoration: const BoxDecoration(
+              color: Colors.black54, shape: BoxShape.circle),
+          child: const Icon(Icons.close_rounded, size: 13, color: Colors.white),
+        ),
+      );
 }

@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_envelope.dart';
+import '../../../core/network/api_page.dart';
+import '../../../core/network/paginated_list_controller.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../catalog/data/catalog_models.dart';
 import 'shop_models.dart';
@@ -59,6 +61,43 @@ class ShopApi {
     );
   }
 
+  Future<ApiPage<ProductModel>> getShopProductsPage(
+    String shopId,
+    CatalogProductQuery query,
+  ) async {
+    Map<String, dynamic>? nestedPage;
+    final response = await _apiClient.get<List<ProductModel>>(
+      '/shops/$shopId/products',
+      queryParameters: query.toQueryParameters(),
+      parser: (raw) {
+        if (raw is Map<String, dynamic> && raw['items'] is List) {
+          nestedPage = raw;
+        }
+        final items = raw is Map<String, dynamic> ? raw['items'] : raw;
+        return items is List
+            ? items
+                .whereType<Map<String, dynamic>>()
+                .map(ProductModel.fromJson)
+                .toList()
+            : const <ProductModel>[];
+      },
+    );
+    final total = (nestedPage?['total'] as num?)?.toInt();
+    final totalPage = (nestedPage?['totalPage'] as num?)?.toInt();
+    return (
+      items: response.data,
+      hasNextPage: response.data.isNotEmpty &&
+          ((response.pagination?.hasNextPage ?? false) ||
+              (response.pagination != null &&
+                  query.page * query.limit < response.pagination!.total) ||
+              (totalPage != null
+                  ? query.page < totalPage
+                  : total != null
+                      ? query.page * query.limit < total
+                      : response.data.length >= query.limit)),
+    );
+  }
+
   Future<List<WishlistItemModel>> getMyWishlist({
     int page = 1,
     int limit = 50,
@@ -83,6 +122,43 @@ class ShopApi {
       },
     );
     return response.data;
+  }
+
+  Future<ApiPage<WishlistItemModel>> getMyWishlistPage({
+    int page = 1,
+    int limit = 20,
+  }) async {
+    Map<String, dynamic>? nestedPage;
+    final response = await _apiClient.get<List<WishlistItemModel>>(
+      '/me/wishlist',
+      queryParameters: <String, dynamic>{'page': page, 'limit': limit},
+      parser: (raw) {
+        if (raw is Map<String, dynamic> && raw['items'] is List) {
+          nestedPage = raw;
+        }
+        final items = raw is Map<String, dynamic> ? raw['items'] : raw;
+        return items is List
+            ? items
+                .whereType<Map<String, dynamic>>()
+                .map(WishlistItemModel.fromJson)
+                .toList()
+            : const <WishlistItemModel>[];
+      },
+    );
+    final total = (nestedPage?['total'] as num?)?.toInt();
+    final totalPage = (nestedPage?['totalPage'] as num?)?.toInt();
+    return (
+      items: response.data,
+      hasNextPage: response.data.isNotEmpty &&
+          ((response.pagination?.hasNextPage ?? false) ||
+              (response.pagination != null &&
+                  page * limit < response.pagination!.total) ||
+              (totalPage != null
+                  ? page < totalPage
+                  : total != null
+                      ? page * limit < total
+                      : response.data.length >= limit)),
+    );
   }
 
   Future<Set<String>> checkWishlisted(List<String> productIds) async {
@@ -142,6 +218,43 @@ class ShopApi {
       },
     );
     return response.data;
+  }
+
+  Future<ApiPage<FollowedShopModel>> getFollowingShopsPage({
+    int page = 1,
+    int limit = 20,
+  }) async {
+    Map<String, dynamic>? nestedPage;
+    final response = await _apiClient.get<List<FollowedShopModel>>(
+      '/me/following-shops',
+      queryParameters: <String, dynamic>{'page': page, 'limit': limit},
+      parser: (raw) {
+        if (raw is Map<String, dynamic> && raw['items'] is List) {
+          nestedPage = raw;
+        }
+        final items = raw is Map<String, dynamic> ? raw['items'] : raw;
+        return items is List
+            ? items
+                .whereType<Map<String, dynamic>>()
+                .map(FollowedShopModel.fromJson)
+                .toList()
+            : const <FollowedShopModel>[];
+      },
+    );
+    final total = (nestedPage?['total'] as num?)?.toInt();
+    final totalPage = (nestedPage?['totalPage'] as num?)?.toInt();
+    return (
+      items: response.data,
+      hasNextPage: response.data.isNotEmpty &&
+          ((response.pagination?.hasNextPage ?? false) ||
+              (response.pagination != null &&
+                  page * limit < response.pagination!.total) ||
+              (totalPage != null
+                  ? page < totalPage
+                  : total != null
+                      ? page * limit < total
+                      : response.data.length >= limit)),
+    );
   }
 
   Future<Set<String>> checkFollowingShops(List<String> shopIds) async {
@@ -234,6 +347,35 @@ final shopProductsProvider =
   },
 );
 
+final shopProductsPagesProvider = AsyncNotifierProvider.autoDispose.family<
+    ShopProductsPagesController,
+    PaginatedList<ProductModel>,
+    ShopProductsQueryKey>(
+  ShopProductsPagesController.new,
+);
+
+class ShopProductsPagesController
+    extends PaginatedListController<ProductModel, ShopProductsQueryKey> {
+  ShopProductsPagesController()
+      : super(_createShopProductLoader, (item) => item.id);
+}
+
+PageLoader<ProductModel>? _createShopProductLoader(
+  Ref ref,
+  ShopProductsQueryKey key,
+) {
+  return (page) => ref.read(shopApiProvider).getShopProductsPage(
+        key.shopId,
+        CatalogProductQuery(
+          page: page,
+          limit: 20,
+          search: key.search,
+          ocopStar: key.ocopStar,
+          sortBy: key.sortBy,
+        ),
+      );
+}
+
 /// Fetches the user's wishlisted products list.
 final myWishlistListProvider =
     FutureProvider<List<WishlistItemModel>>((ref) async {
@@ -244,6 +386,23 @@ final myWishlistListProvider =
   return ref.watch(shopApiProvider).getMyWishlist();
 });
 
+final myWishlistPagesProvider = AsyncNotifierProvider.autoDispose
+    .family<WishlistPagesController, PaginatedList<WishlistItemModel>, String>(
+  WishlistPagesController.new,
+);
+
+class WishlistPagesController
+    extends PaginatedListController<WishlistItemModel, String> {
+  WishlistPagesController()
+      : super(_createWishlistLoader, (item) => item.productId);
+}
+
+PageLoader<WishlistItemModel>? _createWishlistLoader(Ref ref, String filter) {
+  ref.watch(authControllerProvider.select((auth) => auth.user?.id));
+  if (!ref.read(authControllerProvider).isAuthenticated) return null;
+  return (page) => ref.read(shopApiProvider).getMyWishlistPage(page: page);
+}
+
 /// Fetches the user's followed OCOP shops list.
 final myFollowingShopsListProvider =
     FutureProvider<List<FollowedShopModel>>((ref) async {
@@ -253,6 +412,23 @@ final myFollowingShopsListProvider =
   }
   return ref.watch(shopApiProvider).getFollowingShops();
 });
+
+final myFollowingShopsPagesProvider = AsyncNotifierProvider.autoDispose.family<
+    FollowingShopsPagesController, PaginatedList<FollowedShopModel>, String>(
+  FollowingShopsPagesController.new,
+);
+
+class FollowingShopsPagesController
+    extends PaginatedListController<FollowedShopModel, String> {
+  FollowingShopsPagesController()
+      : super(_createFollowingLoader, (item) => item.shopId);
+}
+
+PageLoader<FollowedShopModel>? _createFollowingLoader(Ref ref, String filter) {
+  ref.watch(authControllerProvider.select((auth) => auth.user?.id));
+  if (!ref.read(authControllerProvider).isAuthenticated) return null;
+  return (page) => ref.read(shopApiProvider).getFollowingShopsPage(page: page);
+}
 
 /// Optimistic controller tracking wishlisted product IDs for instant heart toggles.
 class WishlistIdsController extends AsyncNotifier<Set<String>> {
@@ -266,9 +442,9 @@ class WishlistIdsController extends AsyncNotifier<Set<String>> {
     return items.map((e) => e.productId).toSet();
   }
 
-  Future<bool> toggle(String productId) async {
+  Future<bool> toggle(String productId, {bool? currentlySaved}) async {
     final current = Set<String>.from(state.valueOrNull ?? const <String>{});
-    final wasWishlisted = current.contains(productId);
+    final wasWishlisted = currentlySaved ?? current.contains(productId);
     final updated = Set<String>.from(current);
     if (wasWishlisted) {
       updated.remove(productId);
@@ -284,6 +460,7 @@ class WishlistIdsController extends AsyncNotifier<Set<String>> {
         await ref.read(shopApiProvider).addToWishlist(productId);
       }
       ref.invalidate(myWishlistListProvider);
+      ref.invalidate(myWishlistPagesProvider('all'));
       return !wasWishlisted;
     } catch (_) {
       state = AsyncData(current);
@@ -305,14 +482,13 @@ class FollowingShopIdsController extends AsyncNotifier<Set<String>> {
     if (!auth.isAuthenticated) {
       return const <String>{};
     }
-    final items =
-        await ref.watch(shopApiProvider).getFollowingShops(limit: 50);
+    final items = await ref.watch(shopApiProvider).getFollowingShops(limit: 50);
     return items.map((e) => e.shopId).toSet();
   }
 
-  Future<bool> toggle(String shopId) async {
+  Future<bool> toggle(String shopId, {bool? currentlySaved}) async {
     final current = Set<String>.from(state.valueOrNull ?? const <String>{});
-    final wasFollowing = current.contains(shopId);
+    final wasFollowing = currentlySaved ?? current.contains(shopId);
     final updated = Set<String>.from(current);
     if (wasFollowing) {
       updated.remove(shopId);
@@ -328,6 +504,7 @@ class FollowingShopIdsController extends AsyncNotifier<Set<String>> {
         await ref.read(shopApiProvider).followShop(shopId);
       }
       ref.invalidate(myFollowingShopsListProvider);
+      ref.invalidate(myFollowingShopsPagesProvider('all'));
       ref.invalidate(publicShopDetailProvider(shopId));
       return !wasFollowing;
     } catch (_) {

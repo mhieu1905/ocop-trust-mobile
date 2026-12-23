@@ -15,6 +15,7 @@ import '../../../shared/widgets/surface_card.dart';
 import '../../chat/presentation/chat_navigation_helper.dart';
 import '../data/order_models.dart';
 import '../data/orders_api.dart';
+import '../../reviews/presentation/widgets/review_rating_selector.dart';
 
 String _orderErrorMessage(ApiException error, String fallback) {
   return switch (error.errorCode) {
@@ -312,21 +313,9 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: List.generate(5, (index) {
-                        final star = index + 1;
-                        return IconButton(
-                          onPressed: () => setSheetState(() => rating = star),
-                          icon: Icon(
-                            star <= rating
-                                ? Icons.star_rounded
-                                : Icons.star_border_rounded,
-                            color: AppColors.brandGold,
-                            size: 36,
-                          ),
-                        );
-                      }),
+                    ReviewRatingSelector(
+                      rating: rating,
+                      onChanged: (star) => setSheetState(() => rating = star),
                     ),
                     const SizedBox(height: 8),
                     TextField(
@@ -1259,6 +1248,8 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                     order: order,
                     trackingAsync: trackingAsync,
                     onOpenExternalUrl: _openSafeExternalUrl,
+                    onRetryTracking: () =>
+                        ref.invalidate(orderTrackingProvider(order.id)),
                   ),
                 ],
 
@@ -1860,11 +1851,13 @@ class _ViettelPostTrackingCard extends StatelessWidget {
     required this.order,
     required this.trackingAsync,
     required this.onOpenExternalUrl,
+    required this.onRetryTracking,
   });
 
   final OrderModel order;
   final AsyncValue<List<ShipmentTrackingEventModel>> trackingAsync;
   final ValueChanged<String> onOpenExternalUrl;
+  final VoidCallback onRetryTracking;
 
   @override
   Widget build(BuildContext context) {
@@ -1914,6 +1907,7 @@ class _ViettelPostTrackingCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           trackingAsync.when(
+            skipLoadingOnRefresh: false,
             loading: () => const Padding(
               padding: EdgeInsets.symmetric(vertical: 8),
               child: Text(
@@ -1921,9 +1915,21 @@ class _ViettelPostTrackingCard extends StatelessWidget {
                 style: TextStyle(fontSize: 12.5, color: AppColors.textMuted),
               ),
             ),
-            error: (_, __) => const Text(
-              'Chưa thể tải chi tiết hành trình vận đơn.',
-              style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
+            error: (_, __) => Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Chưa thể tải chi tiết hành trình vận đơn.',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                TextButton(
+                  onPressed: onRetryTracking,
+                  child: const Text('Thử lại'),
+                ),
+              ],
             ),
             data: (events) {
               if (events.isEmpty) {

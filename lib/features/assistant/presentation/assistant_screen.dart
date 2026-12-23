@@ -149,9 +149,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   Future<void> _loadSessionHistory(ChatbotSessionInfo session) async {
     setState(() => _isSending = true);
     try {
-      final history = await ref
-          .read(assistantApiProvider)
-          .getSessionMessages(session.id);
+      final history =
+          await ref.read(assistantApiProvider).getSessionMessages(session.id);
       if (!mounted) {
         return;
       }
@@ -220,6 +219,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                             ),
                           ),
                           IconButton(
+                            tooltip: 'Đóng lịch sử tư vấn',
                             onPressed: () => Navigator.of(sheetContext).pop(),
                             icon: const Icon(Icons.close_rounded),
                           ),
@@ -273,9 +273,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                                   children: [
                                     Expanded(
                                       child: InkWell(
-                                        onTap: () =>
-                                            Navigator.of(sheetContext)
-                                                .pop(item),
+                                        onTap: () => Navigator.of(sheetContext)
+                                            .pop(item),
                                         child: Column(
                                           crossAxisAlignment:
                                               CrossAxisAlignment.start,
@@ -369,6 +368,8 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     );
     return Scaffold(
       appBar: AppBar(
+        toolbarHeight:
+            56 * MediaQuery.textScalerOf(context).scale(1).clamp(1, 2),
         title: Row(
           children: [
             Container(
@@ -390,22 +391,28 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
               ),
             ),
             const SizedBox(width: 10),
-            const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Trợ lý AI OCOP',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-                ),
-                Text(
-                  'Tư vấn đặc sản & quà biếu chuẩn gốc',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w500,
-                    color: AppColors.textSecondary,
+            const Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Trợ lý AI OCOP',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
                   ),
-                ),
-              ],
+                  Text(
+                    'Tư vấn đặc sản & quà biếu chuẩn gốc',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),

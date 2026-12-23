@@ -40,6 +40,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   String _paymentMethod = 'PAYOS';
   final Map<String, String> _shopShippingServices = <String, String>{};
   ShippingPreviewResponse? _shippingPreview;
+  int _shippingRequestId = 0;
   bool _isLoadingPreview = false;
   String? _previewError;
 
@@ -73,11 +74,19 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
 
   Future<void> _loadShippingPreview(
     String addressId, {
-    CartModel? currentCart,
+    required CartModel currentCart,
   }) async {
+    if (_isSubmitting) return;
+    final requestId = ++_shippingRequestId;
     setState(() {
+      if (_selectedAddressId != addressId) {
+        _shopShippingServices.clear();
+      }
+      _selectedAddressId = addressId;
+      _shippingPreview = null;
       _isLoadingPreview = true;
       _previewError = null;
+      _isEvaluatingVoucher = false;
     });
     try {
       final preview = await ref.read(checkoutApiProvider).previewShipping(
@@ -88,14 +97,43 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                 : Map<String, String>.from(_shopShippingServices),
             cartItemIds: _effectiveCartItemIds,
           );
-      if (!mounted) {
-        return;
+      if (!mounted || requestId != _shippingRequestId) return;
+      final quotedGroups =
+          preview.shops.map((group) => group.effectiveGroupKey).toSet();
+      final expectedGroups = {
+        for (final group in currentCart.shopGroups)
+          for (final item in group.items)
+            '${group.shopId}:${item.isPreOrder ? 'preorder' : 'standard'}',
+      };
+      if (preview.shops.length != expectedGroups.length ||
+          !quotedGroups.containsAll(expectedGroups) ||
+          !preview.totalShippingFee.isFinite ||
+          preview.totalShippingFee < 0 ||
+          preview.shops.any(
+            (group) =>
+                group.selectedServiceCode.trim().isEmpty ||
+                !group.shippingFee.isFinite ||
+                group.shippingFee < 0,
+          )) {
+        throw const ApiException(
+          message: 'Chưa có báo giá vận chuyển đầy đủ cho đơn hàng.',
+        );
       }
       setState(() {
         _shippingPreview = preview;
+        _shopShippingServices
+          ..clear()
+          ..addEntries(
+            preview.shops.map(
+              (group) => MapEntry(
+                group.effectiveGroupKey,
+                group.selectedServiceCode,
+              ),
+            ),
+          );
         _isLoadingPreview = false;
       });
-      if (_appliedVoucher != null && currentCart != null) {
+      if (_appliedVoucher != null) {
         await _applyVoucherCode(
           _appliedVoucher!.code,
           cart: currentCart,
@@ -103,7 +141,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         );
       }
     } on ApiException catch (error) {
-      if (!mounted) {
+      if (!mounted || requestId != _shippingRequestId) {
         return;
       }
       setState(() {
@@ -111,7 +149,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         _isLoadingPreview = false;
       });
     } catch (_) {
-      if (!mounted) {
+      if (!mounted || requestId != _shippingRequestId) {
         return;
       }
       setState(() {
@@ -127,6 +165,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     String? preferredShopId,
     bool silentSuccess = false,
   }) async {
+    final shippingPreview = _shippingPreview;
+    if (shippingPreview == null || _isEvaluatingVoucher) return;
+    final requestId = _shippingRequestId;
     final code = rawCode.trim().toUpperCase();
     if (code.isEmpty || cart.shopGroups.isEmpty) {
       setState(() {
@@ -149,12 +190,11 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
 
     ApiException? lastApiError;
     for (final group in candidateShops) {
-      final shopShipping = _shippingPreview?.shops
-          .where((s) => s.shopId == group.shopId)
-          .toList();
-      final fee = (shopShipping != null && shopShipping.isNotEmpty)
+      final shopShipping =
+          shippingPreview.shops.where((s) => s.shopId == group.shopId).toList();
+      final fee = shopShipping.isNotEmpty
           ? shopShipping.first.shippingFee
-          : (_shippingPreview?.totalShippingFee ?? 0);
+          : shippingPreview.totalShippingFee;
 
       try {
         final preview = await ref.read(voucherApiProvider).previewVoucher(
@@ -163,7 +203,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
               subtotal: group.shopTotal,
               shippingFee: fee,
             );
-        if (!mounted) {
+        if (!mounted || requestId != _shippingRequestId) {
           return;
         }
         _voucherController.text = preview.code;
@@ -188,6 +228,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       } on ApiException catch (err) {
         lastApiError = err;
       } catch (_) {}
+      if (!mounted || requestId != _shippingRequestId) return;
     }
 
     if (!mounted) {
@@ -196,8 +237,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     setState(() {
       _appliedVoucher = null;
       _isEvaluatingVoucher = false;
-      _voucherError =
-          lastApiError?.message ?? 'Mã giảm giá không hợp lệ hoặc chưa đủ điều kiện.';
+      _voucherError = lastApiError?.message ??
+          'Mã giảm giá không hợp lệ hoặc chưa đủ điều kiện.';
     });
   }
 
@@ -241,13 +282,12 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
 
     if (created != null && mounted) {
       ref.invalidate(addressesProvider);
-      setState(() => _selectedAddressId = created.id);
       await _loadShippingPreview(created.id, currentCart: cart);
     }
   }
 
   Future<void> _submitCheckout(String addressId) async {
-    if (_isSubmitting) return;
+    if (!_canSubmitCheckout(addressId)) return;
     setState(() => _isSubmitting = true);
     unawaited(HapticFeedback.mediumImpact());
     try {
@@ -338,6 +378,13 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     }
   }
 
+  bool _canSubmitCheckout(String? addressId) =>
+      addressId != null &&
+      addressId == _selectedAddressId &&
+      _shippingPreview != null &&
+      !_isEvaluatingVoucher &&
+      !_isSubmitting;
+
   @override
   Widget build(BuildContext context) {
     final cartAsync = ref.watch(cartControllerProvider);
@@ -360,7 +407,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             return EmptyStateView(
               icon: Icons.shopping_bag_outlined,
               title: 'Không có sản phẩm để thanh toán',
-              subtitle: 'Vui lòng chọn ít nhất một sản phẩm từ giỏ hàng để tiếp tục.',
+              subtitle:
+                  'Vui lòng chọn ít nhất một sản phẩm từ giỏ hàng để tiếp tục.',
               actionLabel: 'Khám phá nông sản',
               onAction: () => context.go('/catalog'),
             );
@@ -387,25 +435,30 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                 );
                 if (_selectedAddressId != selectedAddress.id) {
                   final resolvedId = selectedAddress.id;
+                  final previousId = _selectedAddressId;
                   WidgetsBinding.instance.addPostFrameCallback((_) {
-                    if (mounted) {
-                      setState(() => _selectedAddressId = resolvedId);
+                    if (mounted && _selectedAddressId == previousId) {
                       _loadShippingPreview(resolvedId, currentCart: cart);
                     }
                   });
                 }
               }
 
-              final shippingFee = _shippingPreview?.totalShippingFee ?? 0;
+              final shippingPreview = selectedAddress?.id == _selectedAddressId
+                  ? _shippingPreview
+                  : null;
+              final shippingFee = shippingPreview?.totalShippingFee;
               final productDiscount =
                   _appliedVoucher?.productDiscountAmount ?? 0;
               final shippingDiscount =
                   _appliedVoucher?.shippingDiscountAmount ?? 0;
-              final grandTotal = (cart.totalAmount +
-                      shippingFee -
-                      productDiscount -
-                      shippingDiscount)
-                  .clamp(0, double.infinity);
+              final grandTotal = shippingFee == null || _isEvaluatingVoucher
+                  ? null
+                  : (cart.totalAmount +
+                          shippingFee -
+                          productDiscount -
+                          shippingDiscount)
+                      .clamp(0, double.infinity);
 
               return Column(
                 children: [
@@ -468,9 +521,6 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                                       subtitle: address.fullAddress,
                                       onTap: () {
                                         HapticFeedback.selectionClick();
-                                        setState(
-                                          () => _selectedAddressId = address.id,
-                                        );
                                         _loadShippingPreview(
                                           address.id,
                                           currentCart: cart,
@@ -483,8 +533,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                           ),
                         ),
                         // 2. Per-shop ViettelPost shipping options & origin
-                        if (_shippingPreview != null &&
-                            _shippingPreview!.shops.isNotEmpty) ...[
+                        if (shippingPreview != null) ...[
                           const SizedBox(height: 14),
                           SurfaceCard(
                             child: Column(
@@ -508,7 +557,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                                   ],
                                 ),
                                 const SizedBox(height: 12),
-                                ..._shippingPreview!.shops.map((shopShip) {
+                                ...shippingPreview.shops.map((shopShip) {
                                   return Padding(
                                     padding: const EdgeInsets.only(bottom: 10),
                                     child: Container(
@@ -572,7 +621,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                                                 ),
                                               ),
                                               child: Text(
-                                                shopShip.expectedShipDate != null
+                                                shopShip.expectedShipDate !=
+                                                        null
                                                     ? 'Đơn đặt trước • Dự kiến gửi ${shopShip.expectedShipDate} (${shopShip.preOrderLeadDays ?? 2} ngày)'
                                                     : 'Đơn đặt trước • Chuẩn bị ${shopShip.preOrderLeadDays ?? 2} ngày',
                                                 style: const TextStyle(
@@ -620,13 +670,13 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                                                   label: label,
                                                   onSelected: (_) {
                                                     if (selectedAddress ==
-                                                        null) {
+                                                            null ||
+                                                        _isSubmitting) {
                                                       return;
                                                     }
                                                     setState(() {
-                                                      _shopShippingServices[
-                                                              shopShip
-                                                                  .effectiveGroupKey] =
+                                                      _shopShippingServices[shopShip
+                                                              .effectiveGroupKey] =
                                                           option.serviceCode;
                                                     });
                                                     _loadShippingPreview(
@@ -676,6 +726,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                                     'Quét mã QR ngân hàng 24/7, tự động xác nhận đơn tức thì',
                                 badgeText: 'Khuyên dùng',
                                 onTap: () {
+                                  if (_isSubmitting) return;
                                   HapticFeedback.selectionClick();
                                   setState(() => _paymentMethod = 'PAYOS');
                                   if (selectedAddress != null) {
@@ -693,6 +744,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                                 subtitle:
                                     'Trả tiền mặt trực tiếp cho nhân viên giao hàng',
                                 onTap: () {
+                                  if (_isSubmitting) return;
                                   HapticFeedback.selectionClick();
                                   setState(() => _paymentMethod = 'COD');
                                   if (selectedAddress != null) {
@@ -728,8 +780,10 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                                     ),
                                   ),
                                   TextButton.icon(
-                                    onPressed: () =>
-                                        _openVoucherPickerSheet(cart),
+                                    onPressed: shippingPreview == null ||
+                                            _isEvaluatingVoucher
+                                        ? null
+                                        : () => _openVoucherPickerSheet(cart),
                                     icon: const Icon(
                                       Icons.local_offer_outlined,
                                       size: 16,
@@ -766,7 +820,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                                           horizontal: 14,
                                         ),
                                       ),
-                                      onPressed: _isEvaluatingVoucher
+                                      onPressed: shippingPreview == null ||
+                                              _isEvaluatingVoucher
                                           ? null
                                           : () => _applyVoucherCode(
                                                 _voucherController.text,
@@ -786,7 +841,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                                   ),
                                 ],
                               ),
-                              if (_appliedVoucher != null) ...[
+                              if (grandTotal != null &&
+                                  _appliedVoucher != null) ...[
                                 const SizedBox(height: 10),
                                 Container(
                                   padding: const EdgeInsets.symmetric(
@@ -897,9 +953,12 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                                 label: 'Phí vận chuyển ViettelPost',
                                 value: _isLoadingPreview
                                     ? 'Đang tính...'
-                                    : AppFormatters.formatVnd(shippingFee),
+                                    : shippingFee == null
+                                        ? 'Chưa có báo giá'
+                                        : AppFormatters.formatVnd(shippingFee),
                               ),
-                              if (productDiscount > 0) ...[
+                              if (grandTotal != null &&
+                                  productDiscount > 0) ...[
                                 const SizedBox(height: 8),
                                 _SummaryRow(
                                   label: 'Voucher giảm tiền hàng',
@@ -908,7 +967,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                                   valueColor: AppColors.brandPrimary,
                                 ),
                               ],
-                              if (shippingDiscount > 0) ...[
+                              if (grandTotal != null &&
+                                  shippingDiscount > 0) ...[
                                 const SizedBox(height: 8),
                                 _SummaryRow(
                                   label: 'Voucher giảm phí vận chuyển',
@@ -926,11 +986,21 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                                     color: AppColors.statusDanger,
                                   ),
                                 ),
+                                if (selectedAddress != null)
+                                  TextButton(
+                                    onPressed: () => _loadShippingPreview(
+                                      selectedAddress!.id,
+                                      currentCart: cart,
+                                    ),
+                                    child: const Text('Thử lại'),
+                                  ),
                               ],
                               const Divider(height: 22),
                               _SummaryRow(
                                 label: 'Tổng thanh toán',
-                                value: AppFormatters.formatVnd(grandTotal),
+                                value: grandTotal == null
+                                    ? 'Chưa xác định'
+                                    : AppFormatters.formatVnd(grandTotal),
                                 isBold: true,
                               ),
                             ],
@@ -958,9 +1028,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                         child: ElevatedButton(
-                          onPressed: (selectedAddress == null || _isSubmitting)
-                              ? null
-                              : () => _submitCheckout(selectedAddress!.id),
+                          onPressed: _canSubmitCheckout(selectedAddress?.id)
+                              ? () => _submitCheckout(selectedAddress!.id)
+                              : null,
                           child: _isSubmitting
                               ? const SizedBox(
                                   width: 20,
@@ -971,9 +1041,13 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                                   ),
                                 )
                               : Text(
-                                  _paymentMethod == 'PAYOS'
-                                      ? 'Đặt hàng & Tạo mã VietQR (${AppFormatters.formatVnd(grandTotal)})'
-                                      : 'Xác nhận đặt hàng (${AppFormatters.formatVnd(grandTotal)})',
+                                  [
+                                    _paymentMethod == 'PAYOS'
+                                        ? 'Đặt hàng & Tạo mã VietQR'
+                                        : 'Xác nhận đặt hàng',
+                                    if (grandTotal != null)
+                                      '(${AppFormatters.formatVnd(grandTotal)})',
+                                  ].join(' '),
                                 ),
                         ),
                       ),
@@ -1029,7 +1103,8 @@ class _VoucherPickerSheetContentState
       }
       return matching.first.shopTotal >= voucher.minOrderValue;
     }
-    return widget.cart.shopGroups.any((g) => g.shopTotal >= voucher.minOrderValue);
+    return widget.cart.shopGroups
+        .any((g) => g.shopTotal >= voucher.minOrderValue);
   }
 
   @override
@@ -1101,9 +1176,8 @@ class _VoucherPickerSheetContentState
                   itemBuilder: (context, index) {
                     final voucher = vouchers[index];
                     final eligible = _isEligibleForCart(voucher);
-                    final isSelected =
-                        widget.selectedCode?.toUpperCase() ==
-                            voucher.code.toUpperCase();
+                    final isSelected = widget.selectedCode?.toUpperCase() ==
+                        voucher.code.toUpperCase();
 
                     return SurfaceCard(
                       padding: const EdgeInsets.all(14),
@@ -1296,7 +1370,8 @@ class _SelectableOptionCard extends StatelessWidget {
         duration: const Duration(milliseconds: 160),
         padding: const EdgeInsets.all(13),
         decoration: BoxDecoration(
-          color: selected ? AppColors.brandPrimaryTint : AppColors.surfaceCanvas,
+          color:
+              selected ? AppColors.brandPrimaryTint : AppColors.surfaceCanvas,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
             color: selected ? AppColors.brandPrimary : AppColors.borderSubtle,
@@ -1313,8 +1388,7 @@ class _SelectableOptionCard extends StatelessWidget {
                     ? Icons.radio_button_checked_rounded
                     : Icons.radio_button_off_rounded,
                 size: 20,
-                color:
-                    selected ? AppColors.brandPrimary : AppColors.textMuted,
+                color: selected ? AppColors.brandPrimary : AppColors.textMuted,
               ),
             ),
             const SizedBox(width: 10),

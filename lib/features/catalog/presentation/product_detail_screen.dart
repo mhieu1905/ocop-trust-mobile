@@ -509,51 +509,65 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                                 children: product.variants.map((variant) {
                                   final isSelected =
                                       selectedVariant?.id == variant.id;
-                                  return GestureDetector(
-                                    onTap: variant.isInStock
-                                        ? () {
-                                            HapticFeedback.selectionClick();
-                                            setState(() {
-                                              _selectedVariantId = variant.id;
-                                              _quantity = 1;
-                                            });
-                                          }
-                                        : null,
-                                    child: AnimatedContainer(
-                                      duration:
-                                          const Duration(milliseconds: 160),
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 13,
-                                        vertical: 9,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: !variant.isInStock
-                                            ? AppColors.surfaceMuted
-                                            : isSelected
-                                                ? AppColors.brandPrimaryTint
-                                                : AppColors.surfaceCard,
-                                        borderRadius: BorderRadius.circular(12),
-                                        border: Border.all(
-                                          color: isSelected
-                                              ? AppColors.brandPrimary
-                                              : AppColors.borderSubtle,
-                                          width: isSelected ? 1.5 : 1,
+                                  final label = variant.isInStock
+                                      ? '${variant.name} · Còn ${variant.stock}'
+                                      : '${variant.name} (Hết hàng)';
+                                  void selectVariant() {
+                                    HapticFeedback.selectionClick();
+                                    setState(() {
+                                      _selectedVariantId = variant.id;
+                                      _quantity = 1;
+                                    });
+                                  }
+
+                                  final onSelect =
+                                      variant.isInStock ? selectVariant : null;
+                                  return Semantics(
+                                    container: true,
+                                    excludeSemantics: true,
+                                    label: label,
+                                    button: true,
+                                    enabled: variant.isInStock,
+                                    selected: isSelected,
+                                    inMutuallyExclusiveGroup: true,
+                                    onTap: onSelect,
+                                    child: GestureDetector(
+                                      onTap: onSelect,
+                                      child: AnimatedContainer(
+                                        duration:
+                                            const Duration(milliseconds: 160),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 13,
+                                          vertical: 9,
                                         ),
-                                      ),
-                                      child: Text(
-                                        variant.isInStock
-                                            ? '${variant.name} · Còn ${variant.stock}'
-                                            : '${variant.name} (Hết hàng)',
-                                        style: TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: isSelected
-                                              ? FontWeight.w700
-                                              : FontWeight.w500,
+                                        decoration: BoxDecoration(
                                           color: !variant.isInStock
-                                              ? AppColors.textMuted
+                                              ? AppColors.surfaceMuted
                                               : isSelected
-                                                  ? AppColors.brandPrimaryDark
-                                                  : AppColors.textPrimary,
+                                                  ? AppColors.brandPrimaryTint
+                                                  : AppColors.surfaceCard,
+                                          borderRadius:
+                                              BorderRadius.circular(12),
+                                          border: Border.all(
+                                            color: isSelected
+                                                ? AppColors.brandPrimary
+                                                : AppColors.borderSubtle,
+                                            width: isSelected ? 1.5 : 1,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          label,
+                                          style: TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: isSelected
+                                                ? FontWeight.w700
+                                                : FontWeight.w500,
+                                            color: !variant.isInStock
+                                                ? AppColors.textMuted
+                                                : isSelected
+                                                    ? AppColors.brandPrimaryDark
+                                                    : AppColors.textPrimary,
+                                          ),
                                         ),
                                       ),
                                     ),

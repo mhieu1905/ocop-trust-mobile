@@ -13,11 +13,13 @@ class ProductCard extends StatelessWidget {
     required this.product,
     required this.onTap,
     this.onQuickAdd,
+    this.preOrderLabelColor = Colors.white,
   });
 
   final ProductModel product;
   final VoidCallback onTap;
   final VoidCallback? onQuickAdd;
+  final Color preOrderLabelColor;
 
   static const _imageHeight = 152.0;
 
@@ -128,10 +130,10 @@ class ProductCard extends StatelessWidget {
                                 product.preOrderLeadDays != null
                                     ? 'Đặt trước • ${product.preOrderLeadDays} ngày'
                                     : 'Đặt trước',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w700,
-                                  color: Colors.white,
+                                  color: preOrderLabelColor,
                                 ),
                               ),
                             ),

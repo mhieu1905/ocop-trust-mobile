@@ -141,6 +141,7 @@ class TraceabilityResultScreen extends ConsumerWidget {
                       child: Row(
                         children: [
                           IconButton(
+                            tooltip: 'Quay lại',
                             onPressed: () => context.pop(),
                             icon: const Icon(
                               Icons.arrow_back_rounded,

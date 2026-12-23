@@ -15,12 +15,14 @@ class ProductRecommendationShelf extends StatelessWidget {
     required this.asyncData,
     this.subtitle,
     this.onQuickAdd,
+    this.preOrderLabelColor = Colors.white,
   });
 
   final String title;
   final String? subtitle;
   final AsyncValue<ProductRecommendationListModel> asyncData;
   final ValueChanged<ProductModel>? onQuickAdd;
+  final Color preOrderLabelColor;
 
   @override
   Widget build(BuildContext context) {
@@ -107,6 +109,7 @@ class ProductRecommendationShelf extends StatelessWidget {
                       onQuickAdd: onQuickAdd != null
                           ? () => onQuickAdd!(product)
                           : null,
+                      preOrderLabelColor: preOrderLabelColor,
                     ),
                   );
                 },

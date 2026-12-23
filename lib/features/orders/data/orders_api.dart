@@ -2,6 +2,8 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../core/network/api_page.dart';
+import '../../../core/network/paginated_list_controller.dart';
 import '../../auth/presentation/auth_controller.dart';
 import 'order_models.dart';
 
@@ -11,7 +13,7 @@ class OrdersApi {
 
   final ApiClient _apiClient;
 
-  Future<List<OrderModel>> getMyOrders({
+  Future<ApiPage<OrderModel>> getMyOrders({
     int page = 1,
     int limit = 20,
     String? status,
@@ -39,7 +41,7 @@ class OrdersApi {
         return const <OrderModel>[];
       },
     );
-    return response.data;
+    return apiPageFromEnvelope(response, page: page, limit: limit);
   }
 
   Future<({List<ReturnRequestSummaryModel> items, bool hasNextPage})>
@@ -288,14 +290,21 @@ final ordersApiProvider = Provider<OrdersApi>((ref) {
 });
 
 /// Fetches buyer orders filtered by optional status.
-final myOrdersProvider =
-    FutureProvider.family<List<OrderModel>, String?>((ref, status) async {
-  final authState = ref.watch(authControllerProvider);
-  if (!authState.isAuthenticated) {
-    return const <OrderModel>[];
-  }
-  return ref.watch(ordersApiProvider).getMyOrders(status: status);
-});
+final myOrdersProvider = AsyncNotifierProvider.autoDispose.family<
+    PaginatedListController<OrderModel, String?>,
+    PaginatedList<OrderModel>,
+    String?>(
+  () => PaginatedListController(
+    (ref, status) {
+      final userId =
+          ref.watch(authControllerProvider.select((auth) => auth.user?.id));
+      if (userId == null) return null;
+      final api = ref.watch(ordersApiProvider);
+      return (page) => api.getMyOrders(page: page, status: status);
+    },
+    (order) => order.id,
+  ),
+);
 
 /// Fetches full lifecycle order details from `GET /orders/:id`.
 final orderDetailProvider =

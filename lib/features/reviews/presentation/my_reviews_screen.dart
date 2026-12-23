@@ -12,6 +12,7 @@ import '../../../shared/widgets/state_views.dart';
 import '../../../shared/widgets/surface_card.dart';
 import '../data/review_models.dart';
 import '../data/reviews_api.dart';
+import 'widgets/review_rating_selector.dart';
 
 /// Buyer review hub (`/reviews`) with tabs for Pending Reviews and My Reviews.
 class MyReviewsScreen extends ConsumerStatefulWidget {
@@ -82,21 +83,9 @@ class _MyReviewsScreenState extends ConsumerState<MyReviewsScreen>
                       ),
                     ),
                     const SizedBox(height: 12),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: List.generate(5, (index) {
-                        final star = index + 1;
-                        return IconButton(
-                          onPressed: () => setSheetState(() => rating = star),
-                          icon: Icon(
-                            star <= rating
-                                ? Icons.star_rounded
-                                : Icons.star_border_rounded,
-                            color: AppColors.brandGold,
-                            size: 36,
-                          ),
-                        );
-                      }),
+                    ReviewRatingSelector(
+                      rating: rating,
+                      onChanged: (star) => setSheetState(() => rating = star),
                     ),
                     const SizedBox(height: 8),
                     TextField(
@@ -239,21 +228,9 @@ class _MyReviewsScreenState extends ConsumerState<MyReviewsScreen>
                       ),
                     ),
                     const SizedBox(height: 12),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: List.generate(5, (index) {
-                        final star = index + 1;
-                        return IconButton(
-                          onPressed: () => setSheetState(() => rating = star),
-                          icon: Icon(
-                            star <= rating
-                                ? Icons.star_rounded
-                                : Icons.star_border_rounded,
-                            color: AppColors.brandGold,
-                            size: 36,
-                          ),
-                        );
-                      }),
+                    ReviewRatingSelector(
+                      rating: rating,
+                      onChanged: (star) => setSheetState(() => rating = star),
                     ),
                     const SizedBox(height: 8),
                     TextField(

@@ -6,12 +6,14 @@ import '../../../app/theme/app_colors.dart';
 import '../../../core/media/media_upload_service.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../shared/widgets/load_more_footer.dart';
 import '../../../shared/widgets/shimmer_skeleton.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../../shared/widgets/surface_card.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../data/order_models.dart';
 import '../data/orders_api.dart';
+import '../../reviews/presentation/widgets/review_rating_selector.dart';
 
 /// Orders management screen wired to `GET /orders`, `PATCH /orders/:id/cancel`,
 /// and `POST /reviews` with Media upload.
@@ -203,21 +205,9 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: List.generate(5, (index) {
-                        final star = index + 1;
-                        return IconButton(
-                          onPressed: () => setSheetState(() => rating = star),
-                          icon: Icon(
-                            star <= rating
-                                ? Icons.star_rounded
-                                : Icons.star_border_rounded,
-                            color: AppColors.brandGold,
-                            size: 36,
-                          ),
-                        );
-                      }),
+                    ReviewRatingSelector(
+                      rating: rating,
+                      onChanged: (star) => setSheetState(() => rating = star),
                     ),
                     const SizedBox(height: 8),
                     TextField(
@@ -356,7 +346,8 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
       );
     }
 
-    final ordersAsync = ref.watch(myOrdersProvider(_selectedStatus));
+    final ordersProvider = myOrdersProvider(_selectedStatus);
+    final ordersAsync = ref.watch(ordersProvider);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Đơn mua của tôi')),
@@ -410,6 +401,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
           const Divider(height: 1),
           Expanded(
             child: ordersAsync.when(
+              skipLoadingOnRefresh: false,
               loading: () => const CardListSkeleton(itemCount: 4),
               error: (error, _) => ErrorStateView(
                 message: error is ApiException
@@ -417,7 +409,8 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                     : 'Không thể tải danh sách đơn hàng.',
                 onRetry: _refreshOrders,
               ),
-              data: (orders) {
+              data: (page) {
+                final orders = page.items;
                 if (orders.isEmpty) {
                   return EmptyStateView(
                     icon: Icons.inventory_2_outlined,
@@ -433,10 +426,20 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                   color: AppColors.brandPrimary,
                   onRefresh: () async => _refreshOrders(),
                   child: ListView.separated(
+                    key: ValueKey(_selectedStatus),
+                    physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-                    itemCount: orders.length,
+                    itemCount: orders.length + (page.hasNextPage ? 1 : 0),
                     separatorBuilder: (_, __) => const SizedBox(height: 12),
                     itemBuilder: (context, index) {
+                      if (index == orders.length) {
+                        return LoadMoreFooter(
+                          isLoading: page.isLoadingMore,
+                          hasError: page.loadMoreFailed,
+                          onLoadMore:
+                              ref.read(ordersProvider.notifier).loadMore,
+                        );
+                      }
                       final order = orders[index];
                       return _OrderCard(
                         order: order,
@@ -530,7 +533,7 @@ class _OrderCard extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             'Mã đơn: ${order.orderNo} • ${AppFormatters.formatDateTime(order.createdAt)}',
-            style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+            style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
           ),
           if (order.isPreOrder) ...[
             const SizedBox(height: 6),

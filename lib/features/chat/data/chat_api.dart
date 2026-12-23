@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_client.dart';
+import '../../../core/network/api_page.dart';
+import '../../../core/network/paginated_list_controller.dart';
 import '../../auth/presentation/auth_controller.dart';
 import 'chat_models.dart';
 
@@ -22,7 +24,7 @@ class ChatApi {
     return response.data;
   }
 
-  Future<List<ChatConversationModel>> listConversations({
+  Future<ApiPage<ChatConversationModel>> listConversations({
     String role = 'buyer',
     int page = 1,
     int limit = 30,
@@ -50,7 +52,7 @@ class ChatApi {
         return const <ChatConversationModel>[];
       },
     );
-    return response.data;
+    return apiPageFromEnvelope(response, page: page, limit: limit);
   }
 
   Future<int> getUnreadCount() async {
@@ -66,7 +68,7 @@ class ChatApi {
     return response.data;
   }
 
-  Future<List<ChatMessageModel>> getMessages(
+  Future<ApiPage<ChatMessageModel>> getMessages(
     String conversationId, {
     int page = 1,
     int limit = 50,
@@ -95,7 +97,7 @@ class ChatApi {
         return const <ChatMessageModel>[];
       },
     );
-    return response.data;
+    return apiPageFromEnvelope(response, page: page, limit: limit);
   }
 
   Future<ChatMessageModel> sendMessage({
@@ -135,14 +137,23 @@ final chatApiProvider = Provider<ChatApi>((ref) {
   return ChatApi(ref.watch(apiClientProvider));
 });
 
-final chatConversationsProvider =
-    FutureProvider<List<ChatConversationModel>>((ref) async {
-  final auth = ref.watch(authControllerProvider);
-  if (!auth.isAuthenticated) {
-    return const <ChatConversationModel>[];
-  }
-  return ref.watch(chatApiProvider).listConversations();
-});
+final _conversationsByRoleProvider = AsyncNotifierProvider.autoDispose.family<
+    PaginatedListController<ChatConversationModel, String>,
+    PaginatedList<ChatConversationModel>,
+    String>(
+  () => PaginatedListController(
+    (ref, role) {
+      final userId =
+          ref.watch(authControllerProvider.select((auth) => auth.user?.id));
+      if (userId == null) return null;
+      final api = ref.watch(chatApiProvider);
+      return (page) => api.listConversations(page: page, role: role);
+    },
+    (conversation) => conversation.id,
+  ),
+);
+
+final chatConversationsProvider = _conversationsByRoleProvider('buyer');
 
 final unreadChatCountProvider = FutureProvider<int>((ref) async {
   final auth = ref.watch(authControllerProvider);
