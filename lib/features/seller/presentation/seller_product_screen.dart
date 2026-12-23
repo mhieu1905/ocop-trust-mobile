@@ -9,6 +9,7 @@ import '../../../core/media/media_upload_service.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/widgets/state_views.dart';
+import '../../../shared/widgets/inline_character_counter.dart';
 import '../../../shared/widgets/surface_card.dart';
 import '../../catalog/data/catalog_models.dart';
 import '../../catalog/presentation/catalog_providers.dart';
@@ -334,8 +335,9 @@ class _SellerProductEditorState extends ConsumerState<SellerProductEditor> {
     }
     if (product?.categoryId != _categoryId) data['categoryId'] = _categoryId;
     if (product?.ocopStar != _stars) data['ocopStar'] = _stars;
-    final parsedLeadDays =
-        _isPreOrder ? int.tryParse(_preOrderLeadDaysController.text.trim()) : null;
+    final parsedLeadDays = _isPreOrder
+        ? int.tryParse(_preOrderLeadDaysController.text.trim())
+        : null;
     if (product == null ||
         product.isPreOrder != _isPreOrder ||
         product.preOrderLeadDays != parsedLeadDays) {
@@ -413,7 +415,16 @@ class _SellerProductEditorState extends ConsumerState<SellerProductEditor> {
         maxLength: maxLength,
         maxLines: lines,
         keyboardType: integer ? TextInputType.number : TextInputType.text,
-        decoration: InputDecoration(labelText: label),
+        decoration: InputDecoration(
+          labelText: label,
+          counterText: maxLength == null ? null : '',
+          suffixIcon: maxLength == null
+              ? null
+              : InlineCharacterCounter(
+                  controller: _fields[field]!,
+                  maxLength: maxLength,
+                ),
+        ),
         validator: (value) {
           final text = value?.trim() ?? '';
           if (required && text.isEmpty) return 'Vui lòng nhập thông tin.';
@@ -499,6 +510,7 @@ class _SellerProductEditorState extends ConsumerState<SellerProductEditor> {
                 initialValue:
                     categories.containsKey(_categoryId) ? _categoryId : null,
                 isExpanded: true,
+                style: Theme.of(context).textTheme.bodyLarge,
                 decoration: const InputDecoration(labelText: 'Danh mục'),
                 items: [
                   for (final entry in categories.entries)
@@ -514,7 +526,8 @@ class _SellerProductEditorState extends ConsumerState<SellerProductEditor> {
               const SizedBox(height: 12),
               _field('description', 'Mô tả', lines: 3),
               SurfaceCard(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -613,6 +626,7 @@ class _SellerProductEditorState extends ConsumerState<SellerProductEditor> {
               _field('standard', 'Tiêu chuẩn chất lượng'),
               DropdownButtonFormField<int>(
                 initialValue: _stars,
+                style: Theme.of(context).textTheme.bodyLarge,
                 decoration: const InputDecoration(labelText: 'Hạng OCOP'),
                 items: [
                   for (final stars in [3, 4, 5])
@@ -816,7 +830,15 @@ class _VariantEditor {
                 keyboardType: entry.key == 'name' || entry.key == 'sku'
                     ? TextInputType.text
                     : TextInputType.number,
-                decoration: InputDecoration(labelText: entry.value),
+                decoration: InputDecoration(
+                  labelText: entry.value,
+                  counterText: '',
+                  suffixIcon: entry.key == 'name' || entry.key == 'sku'
+                      ? InlineCharacterCounter(
+                          controller: fields[entry.key]!,
+                          maxLength: entry.key == 'name' ? 100 : 64)
+                      : null,
+                ),
                 validator: (value) {
                   final text = value?.trim() ?? '';
                   if (entry.key == 'sku') return null;

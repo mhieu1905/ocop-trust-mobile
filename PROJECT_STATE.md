@@ -201,3 +201,9 @@
 - **Yêu thích và Theo dõi:** Tải thêm sản phẩm đã yêu thích và gian hàng đã theo dõi bằng metadata phân trang, đồng thời giữ các thao tác gỡ mục áp dụng cho mọi trang đã tải.
 - **Phòng nhắn tin:** Tải các tin nhắn cũ hơn, thử lại đúng trang khi lỗi, loại tin trùng và giữ vị trí đang đọc bằng điểm neo danh sách. Poll tin mới không kéo người dùng khỏi lịch sử.
 - **Kiểm thử:** `test/shop_chat_history_pagination_test.dart` bao phủ bộ lọc và thử lại sản phẩm, tải/gỡ mục đã lưu ở trang sau, và giữ vị trí đọc khi tải lịch sử chat.
+
+## Điều chỉnh biểu mẫu sản phẩm và hồ sơ gian hàng
+
+- **Thêm/chỉnh sửa sản phẩm:** Danh sách chọn danh mục và hạng OCOP dùng kiểu chữ nội dung thường. Bộ đếm ký tự của tên, thông tin chứng nhận, tỉnh/thành và quy cách nằm bên trong ô nhập, cập nhật theo ký tự hiển thị; giữ giới hạn nhập hiện tại.
+- **Hồ sơ gian hàng:** Ảnh bìa có khung 16:9 và nút đổi ảnh bên dưới để không che ảnh. Logo có khung tròn 80 px, nền và viền rõ ràng, dùng chế độ vừa khung và nút “Đổi logo” riêng. Bộ đếm tên gian hàng nằm trong ô nhập.
+- **Kiểm thử:** `test/seller_form_presentation_test.dart` đạt 2/2, kiểm tra độ đậm danh mục, bộ đếm bên trong ô và cập nhật với emoji, bố cục ảnh bìa trên màn rộng 320 px. Giữ nguyên Design System và API.

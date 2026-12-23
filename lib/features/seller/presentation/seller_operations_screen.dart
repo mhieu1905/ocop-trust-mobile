@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../../core/media/media_upload_service.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/widgets/state_views.dart';
+import '../../../shared/widgets/inline_character_counter.dart';
 import '../../../shared/widgets/surface_card.dart';
 import '../../seller_onboarding/data/seller_onboarding_api.dart';
 import '../data/seller_channel_api.dart';
@@ -497,6 +498,14 @@ class _SellerShopFormState extends ConsumerState<_SellerShopForm> {
   final _form = GlobalKey<FormState>();
   late String _name = sellerRecordText(widget.shop, 'name');
   late String _description = sellerRecordText(widget.shop, 'description');
+  late final _nameController = TextEditingController(text: _name);
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    super.dispose();
+  }
+
   bool _saving = false;
   UploadedMediaResult? _logo;
   UploadedMediaResult? _cover;
@@ -559,57 +568,73 @@ class _SellerShopFormState extends ConsumerState<_SellerShopForm> {
           children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(16),
-              child: Stack(
-                alignment: Alignment.bottomRight,
-                children: [
-                  SizedBox(
-                    height: 132,
-                    width: double.infinity,
-                    child: ColoredBox(
-                      color:
-                          Theme.of(context).colorScheme.surfaceContainerHighest,
-                      child: _SellerImage(
-                        url: _cover?.url ??
-                            sellerRecordText(widget.shop, 'coverUrl'),
-                      ),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.all(8),
-                    child: FilledButton.tonalIcon(
-                      onPressed:
-                          _saving ? null : () => _pickShopImage(isCover: true),
-                      icon: const Icon(Icons.photo_camera_outlined, size: 18),
-                      label: const Text('Ảnh bìa'),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: ClipOval(
-                child: SizedBox.square(
-                  dimension: 48,
+              child: AspectRatio(
+                aspectRatio: 16 / 9,
+                child: ColoredBox(
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
                   child: _SellerImage(
-                    url: _logo?.url ?? sellerRecordText(widget.shop, 'logoUrl'),
+                    url: _cover?.url ??
+                        sellerRecordText(widget.shop, 'coverUrl'),
                   ),
                 ),
               ),
-              title: Text(
-                _name,
-                style: Theme.of(context)
-                    .textTheme
-                    .titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w600),
+            ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: _saving ? null : () => _pickShopImage(isCover: true),
+                icon: const Icon(Icons.photo_camera_outlined, size: 18),
+                label: const Text('Đổi ảnh bìa'),
               ),
-              subtitle: const Text('Đổi ảnh đại diện'),
-              onTap: _saving ? null : () => _pickShopImage(isCover: false),
+            ),
+            Row(
+              children: [
+                Container(
+                  width: 80,
+                  height: 80,
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surface,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                        color: Theme.of(context).colorScheme.outlineVariant),
+                  ),
+                  padding: const EdgeInsets.all(4),
+                  child: ClipOval(
+                    child: _SellerImage(
+                      url: _logo?.url ??
+                          sellerRecordText(widget.shop, 'logoUrl'),
+                      fit: BoxFit.contain,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Logo gian hàng',
+                          style: Theme.of(context).textTheme.titleSmall),
+                      TextButton.icon(
+                        onPressed: _saving
+                            ? null
+                            : () => _pickShopImage(isCover: false),
+                        icon: const Icon(Icons.photo_camera_outlined, size: 18),
+                        label: const Text('Đổi logo'),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 16),
             TextFormField(
-              initialValue: _name,
-              decoration: const InputDecoration(labelText: 'Tên gian hàng'),
+              controller: _nameController,
+              decoration: InputDecoration(
+                labelText: 'Tên gian hàng',
+                counterText: '',
+                suffixIcon: InlineCharacterCounter(
+                    controller: _nameController, maxLength: 200),
+              ),
               maxLength: 200,
               enabled: !_saving,
               validator: (value) => value?.trim().isNotEmpty == true
