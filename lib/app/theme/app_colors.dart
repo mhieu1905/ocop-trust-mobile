@@ -26,6 +26,7 @@ class AppColors {
 
   // Surfaces & Borders — Warm Mint-Cream Canvas
   static const Color surfaceCanvas = Color(0xFFF6FAF7);
+  static const Color headerMintTop = Color(0xFFE7F4EC);
   static const Color surfaceCard = Color(0xFFFFFFFF);
   static const Color surfaceMuted = Color(0xFFEFF4F0);
   static const Color borderSubtle = Color(0xFFE4EBE6);
@@ -41,6 +42,7 @@ class AppColors {
   static const Color statusSuccessSoft = Color(0xFFE3F3EA);
   static const Color statusWarning = Color(0xFFD97706);
   static const Color statusWarningSoft = Color(0xFFFEF3C7);
+  static const Color statusWarningTint = Color(0xFFFFF4E8);
   static const Color statusDanger = Color(0xFFDC2626);
   static const Color statusDangerSoft = Color(0xFFFEE2E2);
   static const Color statusInfo = Color(0xFF0F766E);

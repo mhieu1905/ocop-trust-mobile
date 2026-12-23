@@ -207,3 +207,10 @@
 - **Thêm/chỉnh sửa sản phẩm:** Danh sách chọn danh mục và hạng OCOP dùng kiểu chữ nội dung thường. Bộ đếm ký tự của tên, thông tin chứng nhận, tỉnh/thành và quy cách nằm bên trong ô nhập, cập nhật theo ký tự hiển thị; giữ giới hạn nhập hiện tại.
 - **Hồ sơ gian hàng:** Ảnh bìa có khung 16:9 và nút đổi ảnh bên dưới để không che ảnh. Logo có khung tròn 80 px, nền và viền rõ ràng, dùng chế độ vừa khung và nút “Đổi logo” riêng. Bộ đếm tên gian hàng nằm trong ô nhập.
 - **Kiểm thử:** `test/seller_form_presentation_test.dart` đạt 2/2, kiểm tra độ đậm danh mục, bộ đếm bên trong ô và cập nhật với emoji, bố cục ảnh bìa trên màn rộng 320 px. Giữ nguyên Design System và API.
+
+## Rà soát UI/UX Kênh Người bán (23/12/2026)
+
+- **Design Tokens (`AppColors`):** Bổ sung `AppColors.headerMintTop` (`#E7F4EC`) và `AppColors.statusWarningTint` (`#FFF4E8`), thay thế các mã màu hardcode lặp lại trên `seller_channel_screen.dart` và `seller_dashboard_cards.dart`.
+- **Tương phản WCAG AA:** Đổi chữ/biểu tượng cảnh báo trên nền kem/vàng sang `AppColors.brandGoldDark` (tỷ lệ 5,15:1), lỗi trên nền đỏ nhạt sang `AppColors.priceRed`, và nhãn phụ ở menu `Gian hàng` cùng placeholder chọn địa giới ở `seller_onboarding_screen.dart` sang `AppColors.textSecondary` (6,31:1).
+- **Trợ năng & vùng chạm:** Bổ sung `Semantics` và thay `GestureDetector` rời rạc bằng `InkWell` cho thanh nhận diện gian hàng (Tổng quan), avatar gian hàng (tab Gian hàng) và mục điều hướng nổi; mở rộng vùng chạm tối thiểu 48×48 cho `_CircleHeaderButton`.
+- **Phản hồi & cỡ chữ:** Thêm `HapticFeedback.selectionClick()` khi chuyển tab Kênh Người bán và nâng các nhãn nhỏ dưới 11–12 px lên tối thiểu 11–12 px để dễ đọc khi tăng cỡ chữ hệ thống.

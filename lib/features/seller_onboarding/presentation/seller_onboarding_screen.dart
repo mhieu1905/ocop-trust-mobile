@@ -976,8 +976,9 @@ class _LocationPickerTile extends StatelessWidget {
         child: Text(
           value,
           style: TextStyle(
-            color:
-                isPlaceholder ? AppColors.textMuted : AppColors.textPrimary,
+            color: isPlaceholder
+                ? AppColors.textSecondary
+                : AppColors.textPrimary,
             fontSize: 14.5,
           ),
         ),

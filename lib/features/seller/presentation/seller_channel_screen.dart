@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -105,6 +106,7 @@ class _SellerChannelScreenState extends ConsumerState<SellerChannelScreen> {
 
   void _selectSection(int index) {
     if (index == _section) return;
+    HapticFeedback.selectionClick();
     if (index == 2) {
       _showOrders(null);
     } else {
@@ -273,44 +275,50 @@ class _NavPillItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(26),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          curve: Curves.easeOutCubic,
-          decoration: BoxDecoration(
-            color: selected ? AppColors.brandPrimarySoft : Colors.transparent,
-            borderRadius: BorderRadius.circular(26),
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                icon,
-                size: 22,
-                color: selected
-                    ? AppColors.brandPrimaryDark
-                    : AppColors.textSecondary,
-              ),
-              const SizedBox(height: 1),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      excludeSemantics: true,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(26),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeOutCubic,
+            decoration: BoxDecoration(
+              color: selected ? AppColors.brandPrimarySoft : Colors.transparent,
+              borderRadius: BorderRadius.circular(26),
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  icon,
+                  size: 22,
                   color: selected
                       ? AppColors.brandPrimaryDark
                       : AppColors.textSecondary,
-                  height: 1.1,
                 ),
-              ),
-            ],
+                const SizedBox(height: 1),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    color: selected
+                        ? AppColors.brandPrimaryDark
+                        : AppColors.textSecondary,
+                    height: 1.1,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -332,23 +340,35 @@ class _CircleHeaderButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip,
-      child: Material(
-        color: Colors.white,
-        shape: const CircleBorder(
-          side: BorderSide(color: AppColors.borderSubtle),
-        ),
-        child: InkWell(
-          onTap: onPressed,
-          customBorder: const CircleBorder(),
-          child: SizedBox(
-            width: 38,
-            height: 38,
-            child: Icon(
-              icon,
-              size: 20,
-              color: AppColors.brandPrimaryDark,
+    return Semantics(
+      button: true,
+      label: tooltip,
+      child: Tooltip(
+        message: tooltip,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          child: InkWell(
+            onTap: onPressed,
+            customBorder: const CircleBorder(),
+            child: Center(
+              child: DecoratedBox(
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
+                  border: Border.fromBorderSide(
+                    BorderSide(color: AppColors.borderSubtle),
+                  ),
+                ),
+                child: SizedBox(
+                  width: 38,
+                  height: 38,
+                  child: Icon(
+                    icon,
+                    size: 20,
+                    color: AppColors.brandPrimaryDark,
+                  ),
+                ),
+              ),
             ),
           ),
         ),
@@ -370,7 +390,7 @@ class _MintHeaderBackground extends StatelessWidget {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            Color(0xFFE7F4EC),
+            AppColors.headerMintTop,
             AppColors.surfaceCanvas,
           ],
         ),
@@ -436,51 +456,75 @@ class _SellerOverview extends ConsumerWidget {
                       // Top identity bar
                       Row(
                         children: [
-                          GestureDetector(
-                            onTap: onShop,
-                            child: _ShopAvatar(url: logoUrl, radius: 22),
-                          ),
-                          const SizedBox(width: 12),
                           Expanded(
-                            child: GestureDetector(
-                              onTap: onShop,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    shopName.isNotEmpty
-                                        ? shopName
-                                        : 'Kênh người bán',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 17,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColors.textPrimary,
+                            child: Semantics(
+                              button: true,
+                              label: 'Mở hồ sơ gian hàng',
+                              child: Material(
+                                color: Colors.transparent,
+                                child: InkWell(
+                                  onTap: onShop,
+                                  borderRadius: BorderRadius.circular(14),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 2,
+                                      horizontal: 2,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        _ShopAvatar(url: logoUrl, radius: 22),
+                                        const SizedBox(width: 12),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                shopName.isNotEmpty
+                                                    ? shopName
+                                                    : 'Kênh người bán',
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(
+                                                  fontSize: 17,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: AppColors.textPrimary,
+                                                ),
+                                              ),
+                                              const SizedBox(height: 2),
+                                              const Row(
+                                                children: [
+                                                  DecoratedBox(
+                                                    decoration: BoxDecoration(
+                                                      color: AppColors
+                                                          .statusSuccess,
+                                                      shape: BoxShape.circle,
+                                                    ),
+                                                    child: SizedBox(
+                                                      width: 7,
+                                                      height: 7,
+                                                    ),
+                                                  ),
+                                                  SizedBox(width: 5),
+                                                  Text(
+                                                    'Đang hoạt động',
+                                                    style: TextStyle(
+                                                      fontSize: 12,
+                                                      fontWeight:
+                                                          FontWeight.w500,
+                                                      color: AppColors
+                                                          .brandPrimaryDark,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
-                                  const SizedBox(height: 2),
-                                  const Row(
-                                    children: [
-                                      DecoratedBox(
-                                        decoration: BoxDecoration(
-                                          color: AppColors.statusSuccess,
-                                          shape: BoxShape.circle,
-                                        ),
-                                        child: SizedBox(width: 7, height: 7),
-                                      ),
-                                      SizedBox(width: 5),
-                                      Text(
-                                        'Đang hoạt động',
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w500,
-                                          color: AppColors.brandPrimaryDark,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ],
+                                ),
                               ),
                             ),
                           ),
@@ -490,7 +534,6 @@ class _SellerOverview extends ConsumerWidget {
                             onPressed: () =>
                                 context.push('/seller/products/new'),
                           ),
-                          const SizedBox(width: 8),
                           _CircleHeaderButton(
                             icon: Icons.notifications_none_rounded,
                             tooltip: 'Thông báo',
@@ -533,7 +576,7 @@ class _SellerOverview extends ConsumerWidget {
                         'Chờ xác nhận',
                         Icons.schedule_rounded,
                         AppColors.statusWarning,
-                        Color(0xFFFFF4E8),
+                        AppColors.statusWarningTint,
                       ),
                       (
                         'CONFIRMED',
@@ -1168,7 +1211,7 @@ class _SellerProductCard extends StatelessWidget {
                               child: Text(
                                 '${product.ocopStar}★',
                                 style: const TextStyle(
-                                  fontSize: 10,
+                                  fontSize: 11,
                                   fontWeight: FontWeight.w800,
                                   color: AppColors.brandGoldDark,
                                 ),
@@ -1217,9 +1260,11 @@ class _SellerProductCard extends StatelessWidget {
                                 Icon(
                                   Icons.inventory_2_outlined,
                                   size: 13,
-                                  color: isLowStock
-                                      ? AppColors.statusWarning
-                                      : AppColors.textSecondary,
+                                  color: isOutOfStock
+                                      ? AppColors.priceRed
+                                      : isLowStock
+                                          ? AppColors.brandGoldDark
+                                          : AppColors.textSecondary,
                                 ),
                                 const SizedBox(width: 4),
                                 Text(
@@ -1230,9 +1275,9 @@ class _SellerProductCard extends StatelessWidget {
                                         ? FontWeight.w600
                                         : FontWeight.w500,
                                     color: isOutOfStock
-                                        ? AppColors.statusDanger
+                                        ? AppColors.priceRed
                                         : isLowStock
-                                            ? AppColors.statusWarning
+                                            ? AppColors.brandGoldDark
                                             : AppColors.textSecondary,
                                   ),
                                 ),
@@ -1247,15 +1292,15 @@ class _SellerProductCard extends StatelessWidget {
                                   vertical: 3,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFFFF4E8),
+                                  color: AppColors.statusWarningTint,
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: const Text(
                                   'Cần bổ sung giá & kho',
                                   style: TextStyle(
-                                    fontSize: 11.5,
+                                    fontSize: 12,
                                     fontWeight: FontWeight.w600,
-                                    color: AppColors.statusWarning,
+                                    color: AppColors.brandGoldDark,
                                   ),
                                 ),
                               ),
@@ -1280,7 +1325,7 @@ class _SellerProductCard extends StatelessWidget {
                       ),
                       decoration: BoxDecoration(
                         color: isLowStock
-                            ? const Color(0xFFFFF4E8)
+                            ? AppColors.statusWarningTint
                             : statusStyle.$2,
                         borderRadius: BorderRadius.circular(10),
                       ),
@@ -1292,8 +1337,8 @@ class _SellerProductCard extends StatelessWidget {
                               Icons.warning_amber_rounded,
                               size: 13,
                               color: isOutOfStock
-                                  ? AppColors.statusDanger
-                                  : AppColors.statusWarning,
+                                  ? AppColors.priceRed
+                                  : AppColors.brandGoldDark,
                             ),
                             const SizedBox(width: 4),
                           ],
@@ -1304,12 +1349,12 @@ class _SellerProductCard extends StatelessWidget {
                                     ? 'Sắp hết hàng · còn $stock'
                                     : statusLabel,
                             style: TextStyle(
-                              fontSize: 11.5,
+                              fontSize: 12,
                               fontWeight: FontWeight.w600,
                               color: isOutOfStock
-                                  ? AppColors.statusDanger
+                                  ? AppColors.priceRed
                                   : isLowStock
-                                      ? AppColors.statusWarning
+                                      ? AppColors.brandGoldDark
                                       : statusStyle.$1,
                             ),
                           ),
@@ -1399,7 +1444,7 @@ class _SellerProductGridCard extends StatelessWidget {
                         child: Text(
                           statusLabel,
                           style: TextStyle(
-                            fontSize: 10,
+                            fontSize: 11,
                             fontWeight: FontWeight.w700,
                             color: statusStyle.$1,
                           ),
@@ -1683,7 +1728,7 @@ class _SellerOrderCard extends StatelessWidget {
                       child: Text(
                         statusLabel,
                         style: TextStyle(
-                          fontSize: 11.5,
+                          fontSize: 12,
                           fontWeight: FontWeight.w600,
                           color: colors.$1,
                         ),
@@ -1897,43 +1942,52 @@ class _ShopTools extends ConsumerWidget {
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
-                            GestureDetector(
-                              onTap: () => context.push('/seller/shop'),
-                              child: Stack(
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.all(2.5),
-                                    decoration: const BoxDecoration(
-                                      color: Colors.white,
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: _ShopAvatar(
-                                      url: logoUrl,
-                                      radius: 30,
-                                    ),
-                                  ),
-                                  Positioned(
-                                    right: 0,
-                                    bottom: 0,
-                                    child: Container(
-                                      width: 22,
-                                      height: 22,
-                                      decoration: BoxDecoration(
-                                        color: AppColors.brandPrimaryDark,
-                                        shape: BoxShape.circle,
-                                        border: Border.all(
+                            Semantics(
+                              button: true,
+                              label: 'Chỉnh sửa ảnh đại diện gian hàng',
+                              child: Material(
+                                color: Colors.transparent,
+                                shape: const CircleBorder(),
+                                child: InkWell(
+                                  onTap: () => context.push('/seller/shop'),
+                                  customBorder: const CircleBorder(),
+                                  child: Stack(
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.all(2.5),
+                                        decoration: const BoxDecoration(
                                           color: Colors.white,
-                                          width: 1.5,
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: _ShopAvatar(
+                                          url: logoUrl,
+                                          radius: 30,
                                         ),
                                       ),
-                                      child: const Icon(
-                                        Icons.camera_alt_rounded,
-                                        size: 11,
-                                        color: Colors.white,
+                                      Positioned(
+                                        right: 0,
+                                        bottom: 0,
+                                        child: Container(
+                                          width: 22,
+                                          height: 22,
+                                          decoration: BoxDecoration(
+                                            color: AppColors.brandPrimaryDark,
+                                            shape: BoxShape.circle,
+                                            border: Border.all(
+                                              color: Colors.white,
+                                              width: 1.5,
+                                            ),
+                                          ),
+                                          child: const Icon(
+                                            Icons.camera_alt_rounded,
+                                            size: 11,
+                                            color: Colors.white,
+                                          ),
+                                        ),
                                       ),
-                                    ),
+                                    ],
                                   ),
-                                ],
+                                ),
                               ),
                             ),
                             const SizedBox(width: 12),
@@ -1990,7 +2044,7 @@ class _ShopTools extends ConsumerWidget {
                                     child: const Text(
                                       'ĐANG HOẠT ĐỘNG',
                                       style: TextStyle(
-                                        fontSize: 10.5,
+                                        fontSize: 11,
                                         fontWeight: FontWeight.w700,
                                         color: AppColors.brandPrimaryDeep,
                                         letterSpacing: 0.4,
@@ -2082,10 +2136,10 @@ class _ShopTools extends ConsumerWidget {
                       _InfoMenuRow(
                         icon: Icons.warning_amber_rounded,
                         iconBg: alertCount > 0
-                            ? const Color(0xFFFFF4E8)
+                            ? AppColors.statusWarningTint
                             : AppColors.brandPrimarySoft,
                         iconColor: alertCount > 0
-                            ? AppColors.statusWarning
+                            ? AppColors.brandGoldDark
                             : AppColors.brandPrimaryDark,
                         label: 'CẢNH BÁO KHO',
                         value: alertCount > 0
@@ -2126,8 +2180,8 @@ class _ShopTools extends ConsumerWidget {
                       ),
                       _InfoMenuRow(
                         icon: Icons.assignment_return_outlined,
-                        iconBg: const Color(0xFFFFF4E8),
-                        iconColor: AppColors.statusWarning,
+                        iconBg: AppColors.statusWarningTint,
+                        iconColor: AppColors.brandGoldDark,
                         label: 'TRẢ HÀNG & HOÀN TIỀN',
                         value: 'Xử lý yêu cầu hậu mãi',
                         onTap: () => context.push('/seller/returns'),
@@ -2209,10 +2263,10 @@ class _InfoMenuRow extends StatelessWidget {
                     Text(
                       label,
                       style: const TextStyle(
-                        fontSize: 10.5,
+                        fontSize: 11.5,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.textMuted,
-                        letterSpacing: 0.5,
+                        color: AppColors.textSecondary,
+                        letterSpacing: 0.4,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -2515,21 +2569,24 @@ class _PaginationRow extends StatelessWidget {
 }
 
 (Color, Color) _orderStatusColors(String status) => switch (status) {
-      'PENDING' => (AppColors.statusWarning, const Color(0xFFFFF4E8)),
+      'PENDING' => (AppColors.brandGoldDark, AppColors.statusWarningTint),
       'CONFIRMED' => (AppColors.brandPrimaryDark, AppColors.brandPrimarySoft),
       'PROCESSING' => (AppColors.statusInfo, AppColors.statusInfoSoft),
       'SHIPPED' => (AppColors.statusInfo, AppColors.statusInfoSoft),
       'DELIVERED' ||
       'COMPLETED' =>
         (AppColors.statusSuccess, AppColors.statusSuccessSoft),
-      'CANCELLED' => (AppColors.statusDanger, AppColors.statusDangerSoft),
+      'CANCELLED' => (AppColors.priceRed, AppColors.statusDangerSoft),
       _ => (AppColors.textSecondary, AppColors.surfaceMuted),
     };
 
 (Color, Color) _productStatusColors(String status) => switch (status) {
       'APPROVED' => (AppColors.statusSuccess, AppColors.statusSuccessSoft),
-      'PENDING_REVIEW' => (AppColors.statusWarning, const Color(0xFFFFF4E8)),
-      'REJECTED' => (AppColors.statusDanger, AppColors.statusDangerSoft),
+      'PENDING_REVIEW' => (
+          AppColors.brandGoldDark,
+          AppColors.statusWarningTint,
+        ),
+      'REJECTED' => (AppColors.priceRed, AppColors.statusDangerSoft),
       'HIDDEN' => (AppColors.textSecondary, AppColors.surfaceMuted),
       _ => (AppColors.textSecondary, AppColors.surfaceMuted),
     };

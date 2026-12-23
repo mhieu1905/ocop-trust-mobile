@@ -186,7 +186,7 @@ class SellerAttentionBanner extends ConsumerWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
           decoration: BoxDecoration(
-            color: const Color(0xFFFFF4E8),
+            color: AppColors.statusWarningTint,
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
               color: AppColors.statusWarning.withValues(alpha: 0.22),
@@ -476,9 +476,9 @@ class _AlertTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = isDanger ? AppColors.statusDanger : AppColors.statusWarning;
+    final color = isDanger ? AppColors.priceRed : AppColors.brandGoldDark;
     final soft =
-        isDanger ? AppColors.statusDangerSoft : const Color(0xFFFFF4E8);
+        isDanger ? AppColors.statusDangerSoft : AppColors.statusWarningTint;
     return Material(
       type: MaterialType.transparency,
       child: InkWell(
